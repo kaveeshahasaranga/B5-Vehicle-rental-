@@ -1,292 +1,313 @@
-import { useEffect, useState } from 'react';
-import Sidebar from './components/Sidebar';
-import Navbar from './components/Navbar';
-import VehicleList from './pages/VehicleList';
-import VehicleDetails from './pages/VehicleDetails';
-import VehicleForm from './pages/VehicleForm';
-import VehiclePhotos from './pages/VehiclePhotos';
-import VehicleCategories from './pages/VehicleCategories';
-import AvailabilityStatus from './pages/AvailabilityStatus';
-import VehicleSearch from './pages/VehicleSearch';
-import RentalDateLocation from './pages/RentalDateLocation';
-import RentalRates from './pages/RentalRates';
-import DeactivateVehicleModal from './components/DeactivateVehicleModal';
-import AddOnManagement from './pages/AddOnManagement';
-import MaintenanceDashboard from './pages/MaintenanceDashboard';
-import ScheduleMaintenance from './pages/ScheduleMaintenance';
-import ServiceRecord from './pages/ServiceRecord';
-import MaintenanceHistory from './pages/MaintenanceHistory';
-import VehicleCondition from './pages/VehicleCondition';
-import { initialVehicles } from './data/vehiclesData';
-import { initialServiceRecords } from './data/maintenanceData';
+import { useEffect } from 'react';
+import {
+  HashRouter,
+  Routes,
+  Route,
+  Navigate,
+  useLocation,
+  matchPath,
+  Link,
+} from 'react-router-dom';
+import Store from './rentora/Store';
+import { useRental } from './rentora/context';
+import Workspace from './rentora/Workspace';
+import Auth from './rentora/Auth';
+import Website from './rentora/Public';
+import { Users, UserForm, Roles, Permissions } from './rentora/Accounts';
+import { Customers, Customer, Restrictions } from './rentora/Customers';
+import {
+  Notifications,
+  Compose,
+  Logs,
+  Settings,
+  Branches,
+  Dashboard,
+} from './rentora/System';
+import Fleet from './Fleet';
+import './rentora/styles.css';
 
-export default function App() {
-  const [vehicles, setVehicles] = useState(initialVehicles);
-  const [serviceRecords, setServiceRecords] = useState(initialServiceRecords);
-  const [selectedServiceRecord, setSelectedServiceRecord] = useState(initialServiceRecords[2]);
-  const [selectedVehicle, setSelectedVehicle] = useState(null);
-  const [page, setPage] = useState({ type: 'list' });
-  const [activeMenu, setActiveMenu] = useState('Vehicles');
-  const [deactivationTarget, setDeactivationTarget] = useState(null);
-  const [publicPage, setPublicPage] = useState(() => window.location.hash.replace('#', '') || '');
-
-  useEffect(() => {
-    const handleHashChange = () => setPublicPage(window.location.hash.replace('#', '') || '');
-    window.addEventListener('hashchange', handleHashChange);
-    return () => window.removeEventListener('hashchange', handleHashChange);
-  }, []);
-
-  const navigatePublic = (destination) => {
-    window.location.hash = destination;
-  };
-
-  if (publicPage === 'search' || publicPage === 'rental') {
-    return publicPage === 'rental' ? (
-      <RentalDateLocation onNavigate={navigatePublic} />
-    ) : (
-      <VehicleSearch vehicles={vehicles} onNavigate={navigatePublic} />
-    );
-  }
-
-  const openVehicle = (vehicle) => {
-    setSelectedVehicle(vehicle);
-    setPage({ type: 'details', vehicle });
-  };
-
-  const saveVehicle = (vehicle) => {
-    if (vehicle.id) {
-      setVehicles((current) => current.map((item) => (item.id === vehicle.id ? vehicle : item)));
-      setSelectedVehicle(vehicle);
-      setPage({ type: 'details', vehicle });
-    } else {
-      const nextNumber = 1001 + vehicles.length;
-      const saved = {
-        ...vehicle,
-        id: `V-${nextNumber}`,
-        transmission: vehicle.fullTransmission === 'Automatic' ? 'Auto' : 'Manual',
-        dailyRate: 6500,
-        weeklyRate: 39000,
-        monthlyRate: 150000,
-        deposit: 25000,
-        nextBooking: 'None',
-        nextService: 'Not scheduled',
-        condition: 'Good',
-        luggage: '2 bags',
-      };
-      setVehicles((current) => [...current, saved]);
-      setSelectedVehicle(saved);
-      setPage({ type: 'details', vehicle: saved });
-    }
-  };
-
-  const deactivateVehicle = ({ reason, effectiveDate }) => {
-    const updatedVehicle = {
-      ...deactivationTarget,
-      status: 'Inactive',
-      deactivationReason: reason,
-      deactivatedFrom: effectiveDate,
-    };
-    setVehicles((current) => current.map((vehicle) => vehicle.id === updatedVehicle.id ? updatedVehicle : vehicle));
-    if (selectedVehicle?.id === updatedVehicle.id) {
-      setSelectedVehicle(updatedVehicle);
-      setPage({ type: 'details', vehicle: updatedVehicle });
-    }
-    setDeactivationTarget(null);
-  };
-
-  const updateCategoryRates = (rate) => {
-    setVehicles((current) => current.map((vehicle) => (
-      vehicle.category === rate.category
-        ? { ...vehicle, dailyRate: rate.daily, weeklyRate: rate.weekly, monthlyRate: rate.monthly, deposit: rate.deposit }
-        : vehicle
-    )));
-  };
-
-  const scheduleMaintenance = (details) => {
-    const record = {
-      id: `SR-${String(232 + serviceRecords.length - initialServiceRecords.length).padStart(4, '0')}`,
-      vehicleName: details.vehicle.name,
-      plate: details.vehicle.plate,
-      service: details.serviceType,
-      date: details.startDate,
-      cost: details.estimatedCost,
-      status: 'Scheduled',
-      odometer: details.odometer,
-      provider: details.provider,
-      invoice: '',
-      workDescription: details.notes,
-      parts: [],
-      priority: details.priority,
-      expectedReturn: details.expectedReturn,
-      assignedTo: details.assignedTo,
-    };
-    setServiceRecords((current) => [record, ...current]);
-    setVehicles((current) => current.map((vehicle) => vehicle.id === details.vehicle.id
-      ? { ...vehicle, status: 'In maintenance' }
-      : vehicle
-    ));
-    setSelectedServiceRecord(record);
-    setPage({ type: 'maintenance' });
-  };
-
-  const saveServiceRecord = (record) => {
-    setServiceRecords((current) => current.some((entry) => entry.id === record.id)
-      ? current.map((entry) => entry.id === record.id ? record : entry)
-      : [record, ...current]
-    );
-    setVehicles((current) => current.map((vehicle) => vehicle.plate === record.plate
-      ? { ...vehicle, status: record.status === 'Completed' ? record.vehicleStatus : 'In maintenance', nextService: record.nextService }
-      : vehicle
-    ));
-    setSelectedServiceRecord(record);
-    setPage({ type: 'maintenance' });
-  };
-
-  const saveInspection = (vehicle) => {
-    setVehicles((current) => current.map((entry) => entry.id === vehicle.id ? vehicle : entry));
-    setSelectedVehicle(vehicle);
-    setPage({ type: 'details', vehicle });
-  };
-
-  const pageTitle = page.type === 'form'
-    ? (page.vehicle ? 'Edit Vehicle' : 'Add Vehicle')
-    : page.type === 'photos'
-      ? 'Vehicle Photo Upload'
-      : page.type === 'categories'
-        ? 'Vehicle Categories'
-        : page.type === 'availability'
-          ? 'Availability & Status'
-          : page.type === 'pricing'
-            ? 'Rental Rates & Pricing'
-            : page.type === 'addOns'
-              ? 'Add-On Management'
-              : page.type === 'maintenance'
-                ? 'Maintenance Dashboard'
-                : page.type === 'scheduleMaintenance'
-                  ? 'Schedule Maintenance'
-                  : page.type === 'serviceRecord'
-                    ? 'Service Record'
-                    : page.type === 'maintenanceHistory'
-                      ? 'Maintenance History'
-                      : page.type === 'vehicleCondition'
-                        ? 'Vehicle Condition'
-      : selectedVehicle
-        ? 'Vehicle Details'
-        : 'Vehicle List';
-
+const pages = [
+  [
+    'dashboard',
+    'Admin Dashboard',
+    'Welcome back, Administrator. Here is your rental overview.',
+    <Dashboard />,
+    'Workspace',
+  ],
+  [
+    'users',
+    'User List',
+    'Manage accounts and their access.',
+    <Users />,
+    'Staff accounts',
+  ],
+  [
+    'users/new',
+    'Add / Edit Staff',
+    'Create or update a staff account.',
+    <UserForm />,
+    'Staff accounts',
+    'Create',
+  ],
+  [
+    'users/:id/edit',
+    'Add / Edit Staff',
+    'Create or update a staff account.',
+    <UserForm />,
+    'Staff accounts',
+    'Edit',
+  ],
+  [
+    'users/:id',
+    'User Details',
+    'Review account information and status.',
+    <UserForm detail />,
+    'Staff accounts',
+  ],
+  [
+    'roles',
+    'Role Management',
+    'Create and assign roles for your team.',
+    <Roles />,
+    'Access',
+  ],
+  [
+    'permissions',
+    'Permission Management',
+    'Choose which functions each role can access.',
+    <Permissions />,
+    'Access',
+    null,
+    'roles',
+  ],
+  [
+    'customers',
+    'Customer Search',
+    'Find a customer by name, email or ID.',
+    <Customers />,
+    'Customers',
+  ],
+  [
+    'customers/new',
+    'Add customer',
+    'Create a customer account.',
+    <UserForm customer />,
+    'Customers',
+    'Create',
+  ],
+  [
+    'restrictions/:cid?',
+    'Blacklist / Flag Management',
+    'Review restrictions and record reasons.',
+    <Restrictions />,
+    'Customers',
+    'Restrict',
+    'customers',
+  ],
+  [
+    'documents',
+    'Documents',
+    'Select a submission to review.',
+    <Customers documents />,
+    'Documents',
+  ],
+  [
+    'documents/:cid',
+    'Document Verification',
+    'Review uploaded documents and confirm eligibility.',
+    <Customer mode="review" />,
+    'Documents',
+  ],
+  [
+    'notifications',
+    'Notification History',
+    'Track messages sent to customers and staff.',
+    <Notifications />,
+    'Notifications',
+  ],
+  [
+    'notifications/new',
+    'Notification Management',
+    'Create messages and configure notification settings.',
+    <Compose />,
+    'Notifications',
+    'Create',
+  ],
+  [
+    'audit',
+    'Audit Log',
+    'Review records of important system changes.',
+    <Logs />,
+    'Audit logs',
+  ],
+  [
+    'activity',
+    'Activity History',
+    'See who did what and when.',
+    <Logs activity />,
+    'Audit logs',
+    null,
+    'audit',
+  ],
+  [
+    'settings',
+    'Business Settings',
+    'Manage general business information.',
+    <Settings />,
+    'System settings',
+  ],
+  [
+    'branches',
+    'Branch Settings',
+    'Manage locations, contacts and hours.',
+    <Branches />,
+    'System settings',
+    null,
+    'settings',
+  ],
+  [
+    'policy',
+    'Policy Configuration',
+    'Maintain rental rules and customer eligibility requirements.',
+    <Settings policy />,
+    'System settings',
+    null,
+    'settings',
+  ],
+  ['fleet', 'Fleet', '', '', 'Fleet', 'Manage'],
+  ...['profile', 'customers/:cid'].flatMap((prefix) =>
+    [
+      [
+        '',
+        'Customer Profile',
+        'View personal information and eligibility.',
+        'Customers',
+      ],
+      [
+        'edit',
+        'Edit Profile',
+        'Update contact and personal information.',
+        'Customers',
+        'Edit',
+      ],
+      [
+        'upload',
+        'Document Upload',
+        'Submit the documents required to rent a vehicle.',
+        'Documents',
+        'Create',
+      ],
+      [
+        'history',
+        'Rental History',
+        'Review previous vehicle bookings.',
+        'Bookings',
+      ],
+    ].map(([mode, title, hint, area, action]) => [
+      prefix + (mode ? '/' + mode : ''),
+      title,
+      hint,
+      <Customer mode={mode} />,
+      prefix === 'profile' ? 'Personal' : area,
+      action,
+      prefix === 'profile'
+        ? mode && mode !== 'edit'
+          ? 'profile/' + mode
+          : 'profile'
+        : 'customers',
+    ]),
+  ),
+];
+function Protected({ page }) {
+  const [path, title, hint, content, area, action, section] = page;
+  const { user, can, home } = useRental();
+  const location = useLocation();
+  if (!user)
+    return <Navigate to="/login" replace state={{ from: location.pathname }} />;
+  const personalInbox = path === 'notifications' && user.cid;
+  if (
+    (!personalInbox && !can(area, action || undefined)) ||
+    (path.startsWith('customers/:cid') && !can('Customers'))
+  )
+    return <Navigate to={home} replace />;
+  if (path === 'fleet') return <Fleet />;
+  const staff = path === 'dashboard' && user.role !== 'Admin';
   return (
-    <div className="flex min-h-screen bg-[#F8FAFC]">
-      <Sidebar
-        activeMenu={activeMenu}
-        onSelectMenu={(menu) => {
-          setActiveMenu(menu);
-          setSelectedVehicle(null);
-          if (menu === 'Categories') setPage({ type: 'categories' });
-          else if (menu === 'Availability') setPage({ type: 'availability' });
-          else if (menu === 'Pricing & rates') setPage({ type: 'pricing' });
-          else if (menu === 'Add-ons') setPage({ type: 'addOns' });
-          else if (menu === 'Maintenance') setPage({ type: 'maintenance' });
-          else setPage({ type: 'list' });
-        }}
-      />
-
-      <div className="flex-1 flex flex-col">
-        <Navbar title={pageTitle} />
-
-        <main className="flex-1">
-          {page.type === 'form' ? (
-            <VehicleForm
-              vehicle={page.vehicle}
-              onCancel={() => setPage(selectedVehicle ? { type: 'details', vehicle: selectedVehicle } : { type: 'list' })}
-              onSave={saveVehicle}
-            />
-          ) : page.type === 'photos' ? (
-            <VehiclePhotos
-              vehicle={page.vehicle}
-              onBack={() => setPage({ type: 'details', vehicle: page.vehicle })}
-            />
-          ) : page.type === 'categories' ? (
-            <VehicleCategories />
-          ) : page.type === 'availability' ? (
-            <AvailabilityStatus />
-          ) : page.type === 'pricing' ? (
-            <RentalRates onRatesChange={updateCategoryRates} />
-          ) : page.type === 'addOns' ? (
-            <AddOnManagement />
-          ) : page.type === 'maintenance' ? (
-            <MaintenanceDashboard
-              vehicles={vehicles}
-              records={serviceRecords}
-              onSchedule={() => setPage({ type: 'scheduleMaintenance' })}
-              onHistory={() => setPage({ type: 'maintenanceHistory' })}
-              onServiceRecord={(record) => {
-                setSelectedServiceRecord(record || serviceRecords[0]);
-                setPage({ type: 'serviceRecord' });
-              }}
-            />
-          ) : page.type === 'maintenanceHistory' ? (
-            <MaintenanceHistory
-              vehicles={vehicles}
-              onBack={() => setPage({ type: 'maintenance' })}
-              onViewRecord={(record) => {
-                setSelectedServiceRecord(record);
-                setPage({ type: 'serviceRecord' });
-              }}
-            />
-          ) : page.type === 'scheduleMaintenance' ? (
-            <ScheduleMaintenance
-              vehicles={vehicles}
-              onCancel={() => setPage({ type: 'maintenance' })}
-              onSave={scheduleMaintenance}
-            />
-          ) : page.type === 'serviceRecord' ? (
-            <ServiceRecord
-              record={selectedServiceRecord}
-              onCancel={() => setPage({ type: 'maintenance' })}
-              onSave={saveServiceRecord}
-            />
-          ) : page.type === 'vehicleCondition' && selectedVehicle ? (
-            <VehicleCondition
-              vehicle={selectedVehicle}
-              onCancel={() => setPage({ type: 'details', vehicle: selectedVehicle })}
-              onSave={saveInspection}
-            />
-          ) : page.type === 'details' && selectedVehicle ? (
-            <VehicleDetails
-              vehicle={selectedVehicle}
-              onBack={() => {
-                setSelectedVehicle(null);
-                setPage({ type: 'list' });
-              }}
-              onEdit={() => setPage({ type: 'form', vehicle: selectedVehicle })}
-              onManagePhotos={() => setPage({ type: 'photos', vehicle: selectedVehicle })}
-              onDeactivate={setDeactivationTarget}
-              onCondition={() => setPage({ type: 'vehicleCondition' })}
-            />
-          ) : (
-            <VehicleList
-              vehicles={vehicles}
-              onSelectVehicle={openVehicle}
-              onAddVehicle={() => {
-                setSelectedVehicle(null);
-                setPage({ type: 'form' });
-              }}
-              onEditVehicle={(vehicle) => {
-                setSelectedVehicle(vehicle);
-                setPage({ type: 'form', vehicle });
-              }}
-              onDeactivateVehicle={setDeactivationTarget}
-            />
-          )}
-        </main>
-      </div>
-      {deactivationTarget && (
-        <DeactivateVehicleModal
-          vehicle={deactivationTarget}
-          onCancel={() => setDeactivationTarget(null)}
-          onConfirm={deactivateVehicle}
+    <Workspace
+      title={staff ? 'Staff Dashboard' : title}
+      hint={
+        staff
+          ? 'Welcome back, ' + user.name + '.'
+          : personalInbox
+            ? 'Review your messages.'
+            : hint
+      }
+      section={section || path.split('/')[0]}
+    >
+      {content}
+    </Workspace>
+  );
+}
+function Router() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    window.scrollTo(0, 0);
+    const heading = document.querySelector(
+      '.r-page-title h1, .r-login h2, main:not(.r-auth) h1',
+    );
+    const page = pages.find((p) => matchPath('/' + p[0], pathname));
+    const label =
+      pathname === '/'
+        ? 'Vehicle rental in Sri Lanka'
+        : heading?.textContent || page?.[1] || 'Vehicle rental';
+    document.title = label + ' | Rentora';
+    if (heading) {
+      heading.tabIndex = -1;
+      heading.focus({ preventScroll: true });
+    }
+  }, [pathname]);
+  return (
+    <Routes key={pathname}>
+      {['', 'about', 'contact'].map((page) => (
+        <Route key={page} path={'/' + page} element={<Website page={page} />} />
+      ))}
+      {['login', 'register', 'forgot', 'reset', 'change'].map((mode) => (
+        <Route key={mode} path={'/' + mode} element={<Auth mode={mode} />} />
+      ))}
+      {pages.map((page) => (
+        <Route
+          key={page[0]}
+          path={'/' + page[0]}
+          element={<Protected page={page} />}
         />
-      )}
-    </div>
+      ))}
+      {['search', 'rental'].map((path) => (
+        <Route
+          key={path}
+          path={'/' + path}
+          element={<Fleet publicPage={path} />}
+        />
+      ))}
+      <Route
+        path="*"
+        element={
+          <main className="r-info">
+            <h1>Page not found</h1>
+            <Link to="/">Return home</Link>
+          </main>
+        }
+      />
+    </Routes>
+  );
+}
+export default function App() {
+  return (
+    <HashRouter
+      future={{ v7_startTransition: true, v7_relativeSplatPath: true }}
+    >
+      <Store>
+        <Router />
+      </Store>
+    </HashRouter>
   );
 }

@@ -1,18 +1,34 @@
-export default function PublicHeader({ onNavigate }) {
+import Brand from '../rentora/Brand';
+import { NavLink } from 'react-router-dom';
+import { useRental } from '../rentora/context';
+import { Button } from '../rentora/UI';
+export default function PublicHeader() {
+  const { user, home, logout } = useRental();
   return (
-    <header className="h-[70px] border-b border-[#E2E8F0] bg-white px-10 flex items-center justify-between">
-      <button onClick={() => onNavigate('search')} className="flex items-center gap-2 text-[#2563EB]">
-        <span className="text-[20px] font-bold">Rentora</span>
-      </button>
-      <nav className="hidden items-center gap-8 text-[13px] text-[#334155] md:flex">
-        <button onClick={() => onNavigate('search')} className="hover:text-[#2563EB]">Home</button>
-        <button onClick={() => onNavigate('search')} className="text-[#2563EB]">Vehicles</button>
-        <button className="hover:text-[#2563EB]">About us</button>
-        <button className="hover:text-[#2563EB]">Contact us</button>
+    <header className="r-public-head">
+      <Brand />
+      <nav aria-label="Main">
+        <NavLink to="/">Home</NavLink>
+        <NavLink to="/search">Vehicles</NavLink>
+        <NavLink to="/about">About us</NavLink>
+        <NavLink to="/contact">Contact us</NavLink>
       </nav>
-      <div className="flex items-center gap-3">
-        <button className="h-[40px] rounded-[6px] border border-[#E2E8F0] px-4 text-[13px] font-medium text-[#334155]">Sign in</button>
-        <button className="h-[40px] rounded-[6px] bg-[#2563EB] px-4 text-[13px] font-medium text-white">Register</button>
+      <div>
+        {user ? (
+          <>
+            <Button to={home}>{user.cid ? 'My profile' : 'Dashboard'}</Button>
+            <Button secondary onClick={logout}>
+              Sign out
+            </Button>
+          </>
+        ) : (
+          <>
+            <Button secondary to="/login">
+              Sign in
+            </Button>
+            <Button to="/register">Register</Button>
+          </>
+        )}
       </div>
     </header>
   );

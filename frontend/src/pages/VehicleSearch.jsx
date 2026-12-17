@@ -3,21 +3,26 @@ import { CalendarDays, MapPin, Search, Settings2, Users } from 'lucide-react';
 import PublicHeader from '../components/PublicHeader';
 import PublicFooter from '../components/PublicFooter';
 
-export default function VehicleSearch({ vehicles, onNavigate }) {
+export default function VehicleSearch({ vehicles, trip, onNavigate }) {
   const [search, setSearch] = useState('');
-  const [selectedCategories, setSelectedCategories] = useState(['Car', 'SUV']);
+  const [selectedCategories, setSelectedCategories] = useState(trip.category?[trip.category]:[]);
   const [sort, setSort] = useState('Lowest price');
-  const [location, setLocation] = useState('Colombo');
+  const [location, setLocation] = useState(trip.branch||'');
 
+  const [price,setPrice]=useState(18000);
+  const [gear,setGear]=useState('Any');
+  const dates=trip.pickup&&trip.returnDate?trip.pickup+' – '+trip.returnDate:'Choose dates';
   const visible = useMemo(() => {
     const term = search.trim().toLowerCase();
     const filtered = vehicles.filter((vehicle) =>
       (!term || `${vehicle.make} ${vehicle.model} ${vehicle.category}`.toLowerCase().includes(term)) &&
-      selectedCategories.includes(vehicle.category) &&
+      (!selectedCategories.length || selectedCategories.includes(vehicle.category)) &&
+      (!location || vehicle.branch.toLowerCase().includes(location.trim().toLowerCase())) &&
+      vehicle.dailyRate<=price && (gear==='Any'||gear===vehicle.fullTransmission) &&
       vehicle.status === 'Available'
     );
     return [...filtered].sort((a, b) => sort === 'Lowest price' ? a.dailyRate - b.dailyRate : b.dailyRate - a.dailyRate);
-  }, [vehicles, search, selectedCategories, sort]);
+  }, [vehicles, search, selectedCategories, sort, location, gear, price]);
 
   const toggleCategory = (category) => {
     setSelectedCategories((current) => current.includes(category)
@@ -28,23 +33,23 @@ export default function VehicleSearch({ vehicles, onNavigate }) {
   return (
     <div className="min-h-screen bg-[#F8FAFC]">
       <PublicHeader onNavigate={onNavigate} />
-      <main className="mx-auto max-w-[1180px] px-10 py-7">
+      <main className="mx-auto max-w-[1180px] px-4 sm:px-10 py-7">
         <h1 className="text-[20px] font-bold text-[#334155]">Find a vehicle</h1>
         <p className="mt-1 text-[12px] text-[#334155]/70">Compare rates and reserve in minutes.</p>
 
         <div className="mt-5 flex gap-3">
-          <div className="flex h-[42px] flex-1 items-center rounded-[6px] border border-[#CBD5E1] bg-white px-3">
+          <div className="flex h-[42px] min-w-0 flex-1 items-center rounded-[6px] border border-[#CBD5E1] bg-white px-3">
             <Search className="mr-2 h-4 w-4 text-[#334155]/50" />
             <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search by make or model..." className="w-full text-[13px] outline-none" />
           </div>
-          <button onClick={() => setSearch('')} className="h-[42px] rounded-[6px] bg-[#2563EB] px-5 text-[12px] font-medium text-white">Search vehicles</button>
+          <button onClick={() => document.getElementById('results').scrollIntoView({behavior:'smooth'})} className="h-[42px] rounded-[6px] bg-[#2563EB] px-5 text-[12px] font-medium text-white">Search vehicles</button>
         </div>
 
         <div className="mt-5 grid grid-cols-1 items-start gap-5 md:grid-cols-[220px_minmax(0,1fr)]">
           <aside className="rounded-[10px] border border-[#E2E8F0] bg-white p-4">
             <div className="flex items-center justify-between">
               <h2 className="flex items-center gap-2 text-[14px] font-semibold text-[#334155]"><Settings2 className="h-4 w-4" />Filters</h2>
-              <button onClick={() => setSelectedCategories([])} className="text-[11px] text-[#2563EB]">Clear all</button>
+              <button onClick={() => {setSelectedCategories([]); setLocation('');setPrice(18000);setGear('Any');setSearch('')}} className="text-[11px] text-[#2563EB]">Clear all</button>
             </div>
 
             <label className="mt-4 block text-[11px] font-medium text-[#334155]">Pickup location
@@ -56,7 +61,7 @@ export default function VehicleSearch({ vehicles, onNavigate }) {
 
             <label className="mt-4 block text-[11px] font-medium text-[#334155]">Pickup – return
               <div className="mt-1.5 flex h-[40px] items-center rounded-[6px] border border-[#CBD5E1] px-3">
-                <span className="text-[12px]">12 – 15 Dec 2026</span>
+                <button onClick={()=>onNavigate('rental')} className="text-[12px]">{dates}</button>
                 <CalendarDays className="ml-auto h-4 w-4 text-[#334155]/60" />
               </div>
             </label>
@@ -64,33 +69,33 @@ export default function VehicleSearch({ vehicles, onNavigate }) {
             <div className="mt-5 text-[11px] font-medium text-[#334155]">Vehicle type</div>
             <div className="mt-2 space-y-2">
               {[
-                ['Car', 9], ['SUV', 4], ['Van', 5], ['Motorcycle', 3], ['Scooter', 3],
-              ].map(([category, count]) => (
+                'Car','SUV','Van','Motorcycle','Scooter',
+              ].map((category) => (
                 <label key={category} className="flex items-center gap-2 text-[12px] text-[#334155]">
                   <input type="checkbox" checked={selectedCategories.includes(category)} onChange={() => toggleCategory(category)} className="h-4 w-4 accent-[#2563EB]" />
-                  {category}<span className="ml-auto text-[10px] text-[#334155]/55">{count}</span>
+                  {category}<span className="ml-auto text-[10px] text-[#334155]/55">{vehicles.filter(v=>v.category===category && v.status==='Available').length}</span>
                 </label>
               ))}
             </div>
 
             <div className="mt-5 text-[11px] font-medium text-[#334155]">Price per day</div>
-            <input type="range" min="500" max="18000" defaultValue="500" className="mt-3 w-full accent-[#2563EB]" />
-            <div className="mt-1 flex justify-between text-[10px] text-[#334155]/70"><span>LKR 500</span><span>LKR 18,000</span></div>
+            <input type="range" min="500" max="18000" value={price} onChange={e=>setPrice(e.target.value)} className="mt-3 w-full accent-[#2563EB]" />
+            <div className="mt-1 flex justify-between text-[10px] text-[#334155]/70"><span>LKR 500</span><span>LKR {Number(price).toLocaleString()}</span></div>
 
             <div className="mt-5 text-[11px] font-medium text-[#334155]">Transmission</div>
             <div className="mt-2 flex gap-2">
               {['Any', 'Automatic', 'Manual'].map((item) => (
-                <button key={item} className={`h-8 rounded-[6px] border px-2 text-[10px] ${item === 'Any' ? 'border-[#2563EB] bg-[#EFF6FF] text-[#2563EB]' : 'border-[#CBD5E1] text-[#334155]'}`}>{item}</button>
+                <button onClick={()=>setGear(item)} key={item} className={`h-8 rounded-[6px] border px-2 text-[10px] ${item === gear ? 'border-[#2563EB] bg-[#EFF6FF] text-[#2563EB]' : 'border-[#CBD5E1] text-[#334155]'}`}>{item}</button>
               ))}
             </div>
 
-            <button onClick={() => setSearch('')} className="mt-5 h-[40px] w-full rounded-[6px] bg-[#2563EB] text-[12px] font-medium text-white">Apply filters</button>
+            <button onClick={() => document.getElementById('results').scrollIntoView({behavior:'smooth'})} className="mt-5 h-[40px] w-full rounded-[6px] bg-[#2563EB] text-[12px] font-medium text-white">Apply filters</button>
           </aside>
 
-          <section>
+          <section id="results">
             <div className="mb-4 flex flex-wrap items-center gap-3 text-[12px] text-[#334155]/75">
               <strong className="text-[#334155]">{visible.length} vehicles available</strong>
-              <span>Colombo · 12–15 Dec · 3 days</span>
+              <span>{location||'All branches'} · {dates}</span>
               {selectedCategories.map((category) => (
                 <button key={category} onClick={() => toggleCategory(category)} className="rounded-[5px] bg-[#DBEAFE] px-2 py-1 text-[#2563EB]">{category} ×</button>
               ))}
@@ -100,7 +105,7 @@ export default function VehicleSearch({ vehicles, onNavigate }) {
             </div>
 
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-              {visible.length ? visible.slice(0, 6).map((vehicle) => (
+              {visible.length ? visible.map((vehicle) => (
                 <article key={vehicle.id} className="overflow-hidden rounded-[10px] border border-[#E2E8F0] bg-white">
                   {vehicle.status === 'Available' && <span className="absolute ml-3 mt-3 rounded-full bg-emerald-500 px-2 py-1 text-[9px] text-white">Best value</span>}
                   <div className="flex h-[150px] items-center justify-center bg-[#F8FAFC]"><span className="text-[54px] text-[#94A3B8]">▱</span></div>

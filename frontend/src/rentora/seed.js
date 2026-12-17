@@ -1,0 +1,140 @@
+import { baseRoles } from './model.js';
+const hashes = [
+  '674bcc9974fe49c5392a07f8acf4cf7dab2b91145998af95730787aba2a94e23',
+  'a267bec085c7dc70e37b35c9eaac8ae1197b939165afa0d83b5b3a8394b600bf',
+  'f25e966d305b97cce45377f25a31cae4108ad8eb7dd9ba240da4f14b981488a6',
+  'c77f76e668413012674e831a6566d5eeef7a07001c9dc0e1a9376705d36870cd',
+  'fb41f38e308e07a5a1ce72ebeb8853ac85de0d041de1b03899a9563ec7dc4364',
+  '51bfea86185420886321694e35b16fc84cf814a85a45e04fcc08266209ddc699',
+];
+const users = [
+  ['Nimal Perera', 'Admin'],
+  ['Amaya Silva', 'Staff'],
+  ['Kavindu Jay', 'Customer'],
+  ['Sahan Fernando', 'Staff'],
+  ['Dinuka Silva', 'Customer'],
+  ['Dinesh Silva', 'Customer'],
+].map(([name, role], i) => ({
+  id: 'U-00' + (i + 1),
+  name,
+  email: name.split(' ')[0].toLowerCase() + '@example.com',
+  role,
+  status: i === 3 ? 'Inactive' : 'Active',
+  branch: 'Colombo',
+  phone: '071 234 5678',
+  joined: '2026-12-01',
+  last: '07 Dec 2026, 10:30 AM',
+  hash: hashes[i],
+  salt: 'Rentora-demo-' + (i + 1),
+  ...(role === 'Customer'
+    ? {
+        cid: 'C-' + (i === 2 ? 1001 : i + 998),
+        license: 'B123456' + (5 + i),
+        expiry: '2028-12-01',
+        licenseClass: 'B',
+        dob: '1998-03-12',
+        address: 'Colombo, Sri Lanka',
+        document: { demo: true, status: i === 2 ? 'Verified' : 'Pending' },
+      }
+    : {}),
+}));
+users[5].restriction = {
+  status: 'Blocked',
+  reason: 'Invalid documents',
+  date: '2026-11-28',
+};
+export const seed = {
+  users,
+  roles: baseRoles,
+  rentals: [
+    [
+      'B-1021',
+      'Toyota Aqua',
+      '01 Dec 2026',
+      '04 Dec 2026',
+      'Completed',
+      'LKR 18,000',
+    ],
+    [
+      'B-0988',
+      'Honda Fit',
+      '18 Nov 2026',
+      '20 Nov 2026',
+      'Completed',
+      'LKR 12,000',
+    ],
+    [
+      'B-0862',
+      'Suzuki Swift',
+      '08 Oct 2026',
+      '10 Oct 2026',
+      'Completed',
+      'LKR 10,000',
+    ],
+  ].map((row) => ({ cid: 'C-1001', row })),
+  messages: [
+    ['Booking confirmed', 2, '07 Dec 2026, 10:30'],
+    ['License approved', 1, '06 Dec 2026, 14:15'],
+    ['Return reminder', 0, '05 Dec 2026, 09:00'],
+  ].map(([title, index, time]) => ({
+    id: title,
+    title,
+    message: title,
+    recipient: users[index].name,
+    targets: [users[index].id],
+    channel: 'Email',
+    time,
+    status: 'Sent',
+  })),
+  logs: [
+    [
+      '07 Dec 2026, 10:30',
+      'Nimal Perera',
+      'Documents',
+      'License approved',
+      'C-1001',
+    ],
+    [
+      '07 Dec 2026, 09:45',
+      'Amaya Silva',
+      'Bookings',
+      'Booking updated',
+      'B-1021',
+    ],
+    [
+      '06 Dec 2026, 14:00',
+      'Nimal Perera',
+      'Users',
+      'Staff account created',
+      'U-002',
+    ],
+  ],
+  business: {
+    name: 'Rentora Vehicle Rentals',
+    email: 'help@rentora.example',
+    phone: '011 234 5678',
+    currency: 'LKR',
+    timezone: 'Asia/Colombo',
+    address: 'Colombo, Sri Lanka',
+  },
+  branches: [
+    ['Colombo', 'Colombo 03', '011 234 5678'],
+    ['Kandy', 'Kandy City', '081 234 5678'],
+    ['Galle', 'Galle Fort', '091 234 5678'],
+  ].map(([name, location, phone]) => ({
+    id: name,
+    name,
+    location,
+    phone,
+    hours: '08:00–18:00',
+    status: 'Active',
+  })),
+  policy: {
+    age: 21,
+    months: 6,
+    notice: 24,
+    grace: 60,
+    deposit: 'Required',
+    restricted: 'Prevent booking',
+  },
+};
