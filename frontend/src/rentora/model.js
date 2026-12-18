@@ -7,6 +7,7 @@ export const grants = {
   'Audit logs': ['View'],
   'System settings': ['View', 'Edit'],
   Fleet: ['Manage'],
+  Finance: ['View', 'Create', 'Edit'],
 };
 export const baseRoles = [
   { name: 'Admin', description: 'Full system access', permissions: grants },
@@ -20,6 +21,7 @@ export const baseRoles = [
       'Staff accounts': ['View'],
       Notifications: ['View', 'Create'],
       Fleet: ['Manage'],
+      Finance: ['View', 'Create'],
     },
   },
   { name: 'Customer', description: 'Manage own bookings', permissions: {} },
