@@ -19,6 +19,11 @@ import {
   LogOut,
   KeyRound,
   ChevronRight,
+  Wallet,
+  CreditCard,
+  FileText,
+  Percent,
+  TrendingUp,
 } from 'lucide-react';
 import { useRental } from './context';
 import Brand from './Brand';
@@ -31,6 +36,13 @@ const nav = [
   ['Customers', 'customers', Contact, 'Customers'],
   ['Documents', 'documents', Files, 'Documents'],
   ['Fleet management', 'fleet', Car, 'Fleet', 'Manage'],
+  ['Financial dashboard', 'finance', Wallet, 'Finance', 'View'],
+  ['Deposits', 'deposits', CreditCard, 'Finance', 'View'],
+  ['Transactions', 'transactions', FileText, 'Finance', 'View'],
+  ['Quotations', 'quotations', FileText, 'Finance', 'View'],
+  ['Invoices', 'invoices', FileText, 'Finance', 'View'],
+  ['Promotions', 'promotions', Percent, 'Finance', 'View'],
+  ['Reports', 'reports', TrendingUp, 'Finance', 'View'],
   ['Notifications', 'notifications', Bell, 'Notifications'],
   ['Audit logs', 'audit', ScrollText, 'Audit logs'],
   ['Settings', 'settings', Settings, 'System settings'],

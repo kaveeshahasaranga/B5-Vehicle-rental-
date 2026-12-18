@@ -24,6 +24,13 @@ import {
   Dashboard,
 } from './rentora/System';
 import Fleet from './Fleet';
+import FinanceDashboard from './pages/FinanceDashboard';
+import DepositManagement from './pages/DepositManagement';
+import TransactionHistory from './pages/TransactionHistory';
+import BookingQuotation from './pages/BookingQuotation';
+import InvoiceManagement from './pages/InvoiceManagement';
+import DiscountPromotionManagement from './pages/DiscountPromotionManagement';
+import FinancialReports from './pages/FinancialReports';
 import './rentora/styles.css';
 
 const pages = [
@@ -175,6 +182,62 @@ const pages = [
     'settings',
   ],
   ['fleet', 'Fleet', '', '', 'Fleet', 'Manage'],
+  [
+    'finance',
+    'Financial Dashboard',
+    'Overview of deposits, payments and outstanding balances.',
+    <FinanceDashboard />,
+    'Finance',
+    'View',
+  ],
+  [
+    'deposits',
+    'Deposit Management',
+    'Collect, track, deduct and refund security deposits.',
+    <DepositManagement />,
+    'Finance',
+    'View',
+  ],
+  [
+    'transactions',
+    'Transaction History',
+    'View all deposit and payment transactions.',
+    <TransactionHistory />,
+    'Finance',
+    'View',
+  ],
+  [
+    'quotations',
+    'Booking Quotation',
+    'Generate rental quotations with rates, discounts and deposit.',
+    <BookingQuotation />,
+    'Finance',
+    'View',
+  ],
+  [
+    'invoices',
+    'Invoice Management',
+    'View, track and record payments against invoices.',
+    <InvoiceManagement />,
+    'Finance',
+    'View',
+  ],
+  [
+    'promotions',
+    'Discount & Promotion Management',
+    'Create and manage promotional codes and discounts.',
+    <DiscountPromotionManagement />,
+    'Finance',
+    'View',
+  ],
+  [
+    'reports',
+    'Financial Reports',
+    'Rental income, deposits and exportable reports.',
+    <FinancialReports />,
+    'Finance',
+    'View',
+  ],
   ...['profile', 'customers/:cid'].flatMap((prefix) =>
     [
       [
