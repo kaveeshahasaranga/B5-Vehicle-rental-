@@ -17,15 +17,15 @@ const dateDifference = (start, end) => Math.max(
 
 const toDateInput = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 
-export default function RentalDateLocation({ onNavigate }) {
+export default function RentalDateLocation({ trip, onNavigate }) {
   const [sameLocation, setSameLocation] = useState(true);
-  const [pickupLocation, setPickupLocation] = useState('Colombo branch · 45 Galle Road');
-  const [returnLocation, setReturnLocation] = useState('Colombo branch · 45 Galle Road');
-  const [pickupDate, setPickupDate] = useState('2026-12-12');
-  const [returnDate, setReturnDate] = useState('2026-12-15');
+  const [pickupLocation, setPickupLocation] = useState(trip.branch || 'Colombo branch · 45 Galle Road');
+  const [returnLocation, setReturnLocation] = useState(trip.branch || 'Colombo branch · 45 Galle Road');
+  const [pickupDate, setPickupDate] = useState(()=>trip.pickup || toDateInput(new Date()));
+  const [returnDate, setReturnDate] = useState(()=>trip.returnDate || toDateInput(new Date(Date.now()+3*86400000)));
   const [pickupTime, setPickupTime] = useState('09:00');
   const [returnTime, setReturnTime] = useState('09:00');
-  const [calendarMonth, setCalendarMonth] = useState(new Date(2026, 11, 1));
+  const [calendarMonth, setCalendarMonth] = useState(new Date(pickupDate.slice(0,7)+'-01T00:00:00'));
   const calendarOffset = (calendarMonth.getDay() + 6) % 7;
   const monthLength = new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() + 1, 0).getDate();
   const calendarDays = [
@@ -145,7 +145,7 @@ export default function RentalDateLocation({ onNavigate }) {
 
             <div className="mt-5 flex justify-end gap-3">
               <button onClick={() => onNavigate('search')} className="h-[40px] rounded-[6px] border border-[#CBD5E1] px-4 text-[12px] font-medium text-[#334155]">Back</button>
-              <button onClick={() => onNavigate('search')} className="h-[40px] rounded-[6px] bg-[#2563EB] px-4 text-[12px] font-medium text-white">Continue to vehicles →</button>
+              <button disabled={!pickupDate||!returnDate||returnDate<=pickupDate} onClick={() => onNavigate('search',{branch:branchName.replace(/ branch$/i,''),pickup:pickupDate,returnDate})} className="h-[40px] rounded-[6px] bg-[#2563EB] px-4 text-[12px] font-medium text-white">Continue to vehicles →</button>
             </div>
           </section>
 
@@ -161,7 +161,7 @@ export default function RentalDateLocation({ onNavigate }) {
             </div>
             <div className="mt-5 border-t border-[#E2E8F0] pt-4 text-[11px] font-medium text-[#334155]">Vehicle</div>
             <p className="mt-2 text-[10px] text-[#334155]/55">Chosen in the next step</p>
-            <p className="mt-5 text-[11px] leading-5 text-[#334155]/65">13 vehicles are available at this branch for your dates. Prices start from <strong className="text-[#334155]">LKR 5,000 / day</strong>.</p>
+            <p className="mt-5 text-[11px] leading-5 text-[#334155]/65">Continue to compare available vehicles and daily rates.</p>
           </aside>
         </div>
       </main>

@@ -9,7 +9,13 @@ const menuItems = [
   'Settings',
 ];
 
-export default function Sidebar({ activeMenu = 'Vehicles', onSelectMenu }) {
+export default function Sidebar({
+  activeMenu = 'Vehicles',
+  onSelectMenu,
+  user,
+  logout,
+  settings,
+}) {
   return (
     <aside className="w-[250px] min-h-screen bg-[#FFFFFF] border-r border-[#E2E8F0] flex flex-col justify-between shrink-0">
       <div>
@@ -19,7 +25,9 @@ export default function Sidebar({ activeMenu = 'Vehicles', onSelectMenu }) {
             R
           </div>
           <div>
-            <div className="font-semibold text-[16px] text-[#334155] leading-tight">Rentora</div>
+            <div className="font-semibold text-[16px] text-[#334155] leading-tight">
+              Rentora
+            </div>
             <div className="text-[10px] tracking-wider uppercase text-[#334155]/70">
               Rental Management
             </div>
@@ -32,22 +40,24 @@ export default function Sidebar({ activeMenu = 'Vehicles', onSelectMenu }) {
             Workspace
           </div>
           <nav className="space-y-1">
-            {menuItems.map((item) => {
-              const isActive = activeMenu === item;
-              return (
-                <button
-                  key={item}
-                  onClick={() => onSelectMenu(item)}
-                  className={`w-full text-left px-3 py-2.5 rounded-[6px] text-[14px] font-medium transition-colors ${
-                    isActive
-                      ? 'bg-[#2563EB] text-[#FFFFFF]'
-                      : 'text-[#334155] hover:bg-[#F8FAFC]'
-                  }`}
-                >
-                  {item}
-                </button>
-              );
-            })}
+            {menuItems
+              .filter((item) => settings || item !== 'Settings')
+              .map((item) => {
+                const isActive = activeMenu === item;
+                return (
+                  <button
+                    key={item}
+                    onClick={() => onSelectMenu(item)}
+                    className={`w-full text-left px-3 py-2.5 rounded-[6px] text-[14px] font-medium transition-colors ${
+                      isActive
+                        ? 'bg-[#2563EB] text-[#FFFFFF]'
+                        : 'text-[#334155] hover:bg-[#F8FAFC]'
+                    }`}
+                  >
+                    {item}
+                  </button>
+                );
+              })}
           </nav>
         </div>
       </div>
@@ -55,8 +65,13 @@ export default function Sidebar({ activeMenu = 'Vehicles', onSelectMenu }) {
       {/* Bottom Profile / Logout */}
       <div className="p-4">
         <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-[10px] p-3">
-          <div className="text-[13px] font-medium text-[#334155]">Administrator</div>
-          <button className="text-[12px] text-[#334155]/70 hover:text-[#2563EB] mt-0.5">
+          <div className="text-[13px] font-medium text-[#334155]">
+            {user.name}
+          </div>
+          <button
+            onClick={logout}
+            className="text-[12px] text-[#334155]/70 hover:text-[#2563EB] mt-0.5"
+          >
             Sign out
           </button>
         </div>
