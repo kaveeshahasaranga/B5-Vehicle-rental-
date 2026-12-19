@@ -23,6 +23,17 @@ import AgreementVerificationPage from './pages/AgreementVerificationPage';
 import LicenseVerificationPage from './pages/LicenseVerificationPage';
 import PickupReturnInspectionPage from './pages/PickupReturnInspectionPage';
 import CustomerReviewsPage from './pages/CustomerReviewsPage';
+
+// New Binodya module screens
+import BookingSummaryCart from './pages/BookingSummaryCart';
+import CustomerBookingDetails from './pages/CustomerBookingDetails';
+import BookingApproval from './pages/BookingApproval';
+import BookingStatusHistory from './pages/BookingStatusHistory';
+import AgreementSignDownload from './pages/AgreementSignDownload';
+import ReturnInspection from './pages/ReturnInspection';
+import ConditionChecklistUpload from './pages/ConditionChecklistUpload';
+import MileageFuelCharges from './pages/MileageFuelCharges';
+
 import { initialVehicles } from './data/vehiclesData';
 import { initialServiceRecords } from './data/maintenanceData';
 
@@ -66,6 +77,81 @@ const SEED_RESERVATIONS = [
   },
 ];
 
+const MENU_TO_PAGE = {
+  Vehicles: 'list',
+  'Fleet & Rates': 'list',
+  Categories: 'categories',
+  Availability: 'availability',
+  'Pricing & rates': 'pricing',
+  'Add-ons': 'addOns',
+  Maintenance: 'maintenance',
+  Reservations: 'reservationsList',
+  'Rental Agreements': 'agreements',
+  'Pickup & Return': 'pickupReturn',
+  'ID & License Check': 'licenseCheck',
+  'Customer Reviews': 'customerReviews',
+  'Deposits & Invoices': 'mileageFuel',
+};
+
+const PAGE_TO_MENU = {
+  list: 'Vehicles',
+  details: 'Vehicles',
+  form: 'Vehicles',
+  photos: 'Vehicles',
+  vehicleCondition: 'Vehicles',
+  categories: 'Categories',
+  availability: 'Availability',
+  pricing: 'Pricing & rates',
+  'Add-ons': 'Add-ons',
+  addOns: 'Add-ons',
+  maintenance: 'Maintenance',
+  scheduleMaintenance: 'Maintenance',
+  serviceRecord: 'Maintenance',
+  maintenanceHistory: 'Maintenance',
+  reservationRequest: 'Reservations',
+  reservationsList: 'Reservations',
+  bookingCart: 'Reservations',
+  customerBookingDetails: 'Reservations',
+  bookingApproval: 'Reservations',
+  bookingStatusHistory: 'Reservations',
+  agreements: 'Rental Agreements',
+  agreementSign: 'Rental Agreements',
+  licenseCheck: 'ID & License Check',
+  pickupReturn: 'Pickup & Return',
+  returnInspection: 'Pickup & Return',
+  conditionChecklist: 'Pickup & Return',
+  mileageFuel: 'Deposits & Invoices',
+  customerReviews: 'Customer Reviews',
+};
+
+const PAGE_TITLES = {
+  form: 'Edit Vehicle',
+  photos: 'Vehicle Photo Upload',
+  categories: 'Vehicle Categories',
+  availability: 'Availability & Status',
+  pricing: 'Rental Rates & Pricing',
+  addOns: 'Add-On Management',
+  maintenance: 'Maintenance Dashboard',
+  scheduleMaintenance: 'Schedule Maintenance',
+  serviceRecord: 'Service Record',
+  maintenanceHistory: 'Maintenance History',
+  vehicleCondition: 'Vehicle Condition',
+  reservationRequest: 'Reservation Request & Add-On Summary',
+  reservationsList: 'Reservation & Booking Management',
+  bookingCart: 'Selected Vehicle & Add-On Booking Cart',
+  customerBookingDetails: 'Customer Booking Details & Rental Period',
+  bookingApproval: 'Booking Approval & Rejection',
+  bookingStatusHistory: 'Booking Status, History & Change Requests',
+  agreements: 'Rental Agreements',
+  agreementSign: 'Agreement Signing & Download',
+  licenseCheck: 'Customer Identity & Driving License Verification',
+  pickupReturn: 'Vehicle Pickup Inspection',
+  returnInspection: 'Vehicle Return Inspection & Charges',
+  conditionChecklist: 'Vehicle Condition Checklist & Photo Upload',
+  mileageFuel: 'Mileage, Fuel & Additional Charges',
+  customerReviews: 'Customer Feedback, Ratings & Reviews',
+};
+
 export default function App() {
   const [vehicles, setVehicles] = useState(initialVehicles);
   const [serviceRecords, setServiceRecords] = useState(initialServiceRecords);
@@ -85,6 +171,13 @@ export default function App() {
     }
   });
   const [selectedReservationId, setSelectedReservationId] = useState(null);
+  const [draftBooking, setDraftBooking] = useState({
+    bookingCode: 'RES-0845',
+    driverName: 'Kasun Perera',
+    vehicle: 'Toyota RAV4 Hybrid (2025)',
+    cartTotal: 448,
+    settlement: null,
+  });
 
   useEffect(() => {
     localStorage.setItem(RESERVATIONS_STORAGE_KEY, JSON.stringify(reservations));
@@ -100,6 +193,14 @@ export default function App() {
     window.location.hash = destination;
   };
 
+  const navigateToPage = (type, extra = {}) => {
+    if (type !== 'details' && type !== 'form' && type !== 'photos' && type !== 'vehicleCondition') {
+      setSelectedVehicle(null);
+    }
+    setPage({ type, ...extra });
+    setActiveMenu(PAGE_TO_MENU[type] || 'Vehicles');
+  };
+
   if (publicPage === 'search' || publicPage === 'rental') {
     return publicPage === 'rental' ? (
       <RentalDateLocation onNavigate={navigatePublic} />
@@ -111,6 +212,7 @@ export default function App() {
   const openVehicle = (vehicle) => {
     setSelectedVehicle(vehicle);
     setPage({ type: 'details', vehicle });
+    setActiveMenu('Vehicles');
   };
 
   const saveVehicle = (vehicle) => {
@@ -197,7 +299,7 @@ export default function App() {
       )
     );
     setSelectedServiceRecord(record);
-    setPage({ type: 'maintenance' });
+    navigateToPage('maintenance');
   };
 
   const saveServiceRecord = (record) => {
@@ -218,7 +320,7 @@ export default function App() {
       )
     );
     setSelectedServiceRecord(record);
-    setPage({ type: 'maintenance' });
+    navigateToPage('maintenance');
   };
 
   const saveInspection = (vehicle) => {
@@ -301,69 +403,44 @@ export default function App() {
       ? page.vehicle
         ? 'Edit Vehicle'
         : 'Add Vehicle'
-      : page.type === 'photos'
-        ? 'Vehicle Photo Upload'
-        : page.type === 'categories'
-          ? 'Vehicle Categories'
-          : page.type === 'availability'
-            ? 'Availability & Status'
-            : page.type === 'pricing'
-              ? 'Rental Rates & Pricing'
-              : page.type === 'addOns'
-                ? 'Add-On Management'
-                : page.type === 'maintenance'
-                  ? 'Maintenance Dashboard'
-                  : page.type === 'scheduleMaintenance'
-                    ? 'Schedule Maintenance'
-                    : page.type === 'serviceRecord'
-                      ? 'Service Record'
-                      : page.type === 'maintenanceHistory'
-                        ? 'Maintenance History'
-                        : page.type === 'vehicleCondition'
-                          ? 'Vehicle Condition'
-                          : page.type === 'reservationRequest'
-                            ? 'Reservation Request & Add-On Summary'
-                            : page.type === 'reservationsList'
-                              ? 'Reservation & Booking Management'
-                              : page.type === 'agreements'
-                                ? 'Rental Agreements'
-                                : page.type === 'licenseCheck'
-                                  ? 'Customer Identity & Driving License Verification'
-                                  : page.type === 'pickupReturn'
-                                    ? 'Vehicle Pickup Inspection'
-                                    : page.type === 'customerReviews'
-                                      ? 'Customer Feedback, Ratings & Reviews'
-                                      : selectedVehicle
-                                        ? 'Vehicle Details'
-                                        : 'Vehicle List';
+      : PAGE_TITLES[page.type] || (selectedVehicle ? 'Vehicle Details' : 'Vehicle List');
 
   const moduleTabs = [
     { id: 'reservationRequest', label: 'New Reservation' },
     { id: 'reservationsList', label: `Bookings (${reservations.length})` },
+    { id: 'bookingCart', label: 'Booking Cart' },
+    { id: 'customerBookingDetails', label: 'Customer Details' },
+    { id: 'bookingApproval', label: 'Approval' },
+    { id: 'bookingStatusHistory', label: 'Status & History' },
     { id: 'agreements', label: 'Agreements' },
+    { id: 'agreementSign', label: 'Sign & PDF' },
     { id: 'licenseCheck', label: 'ID & License Check' },
-    { id: 'pickupReturn', label: 'Pickup & Return' },
+    { id: 'pickupReturn', label: 'Pickup Inspection' },
+    { id: 'returnInspection', label: 'Return Inspection' },
+    { id: 'conditionChecklist', label: 'Condition Checklist' },
+    { id: 'mileageFuel', label: 'Mileage & Fuel' },
     { id: 'customerReviews', label: 'Reviews' },
   ];
+
+  const activeReservation =
+    reservations.find((r) => r.id === selectedReservationId) || reservations[0];
 
   return (
     <div className="flex min-h-screen bg-[#F8FAFC]">
       <Sidebar
         activeMenu={activeMenu}
+        activePageType={page.type}
+        settings={true}
         onSelectMenu={(menu) => {
+          const nextType = MENU_TO_PAGE[menu] || 'list';
+          navigateToPage(nextType);
           setActiveMenu(menu);
-          setSelectedVehicle(null);
-          if (menu === 'Categories') setPage({ type: 'categories' });
-          else if (menu === 'Availability') setPage({ type: 'availability' });
-          else if (menu === 'Pricing & rates') setPage({ type: 'pricing' });
-          else if (menu === 'Add-ons') setPage({ type: 'addOns' });
-          else if (menu === 'Maintenance') setPage({ type: 'maintenance' });
-          else if (menu === 'Reservations') setPage({ type: 'reservationsList' });
-          else if (menu === 'Rental Agreements') setPage({ type: 'agreements' });
-          else if (menu === 'Pickup & Return') setPage({ type: 'pickupReturn' });
-          else if (menu === 'ID & License Check') setPage({ type: 'licenseCheck' });
-          else if (menu === 'Customer Reviews') setPage({ type: 'customerReviews' });
-          else setPage({ type: 'list' });
+        }}
+        onSelectPage={(pageType) => {
+          navigateToPage(pageType);
+        }}
+        logout={() => {
+          navigateToPage('list');
         }}
       />
 
@@ -373,10 +450,7 @@ export default function App() {
         <div className="bg-white border-b border-[#E2E8F0] px-6 py-2 flex flex-wrap items-center gap-2">
           <button
             type="button"
-            onClick={() => {
-              setActiveMenu('Vehicles');
-              setPage({ type: 'list' });
-            }}
+            onClick={() => navigateToPage('list')}
             className="px-3 py-1.5 rounded-md text-xs font-medium border border-[#CBD5E1] text-[#334155] hover:bg-[#F1F5F9] cursor-pointer"
           >
             Fleet List
@@ -387,10 +461,7 @@ export default function App() {
               <button
                 key={tab.id}
                 type="button"
-                onClick={() => {
-                  setActiveMenu(tab.label);
-                  setPage({ type: tab.id });
-                }}
+                onClick={() => navigateToPage(tab.id)}
                 className={`px-3 py-1.5 rounded-md text-xs font-medium cursor-pointer ${
                   active
                     ? 'bg-[#2563EB] text-white'
@@ -407,16 +478,61 @@ export default function App() {
           {page.type === 'reservationRequest' ? (
             <ReservationRequestPage
               onSubmitted={handleAddReservation}
-              onGoToList={() => setPage({ type: 'reservationsList' })}
+              onGoToList={() => navigateToPage('reservationsList')}
             />
           ) : page.type === 'reservationsList' ? (
             <ReservationsListPage
               reservations={reservations}
               onUpdateStatus={updateReservationStatus}
-              onOpenRequest={() => setPage({ type: 'reservationRequest' })}
+              onOpenRequest={() => navigateToPage('reservationRequest')}
               onSelectForAgreement={(id) => {
                 setSelectedReservationId(id);
-                setPage({ type: 'agreements' });
+                navigateToPage('agreements');
+              }}
+            />
+          ) : page.type === 'bookingCart' ? (
+            <BookingSummaryCart
+              onContinue={(payload) => {
+                setDraftBooking((prev) => ({
+                  ...prev,
+                  vehicle: payload?.vehicle?.name || prev.vehicle,
+                  cartTotal: payload?.cartTotal ?? prev.cartTotal,
+                }));
+                navigateToPage('customerBookingDetails');
+              }}
+            />
+          ) : page.type === 'customerBookingDetails' ? (
+            <CustomerBookingDetails
+              onBackToCart={() => navigateToPage('bookingCart')}
+              onSaveDetails={(details) => {
+                setDraftBooking((prev) => ({
+                  ...prev,
+                  bookingCode: details.bookingCode || prev.bookingCode,
+                  driverName: details.driverName || prev.driverName,
+                }));
+                navigateToPage('bookingApproval');
+              }}
+            />
+          ) : page.type === 'bookingApproval' ? (
+            <BookingApproval
+              onDecision={(decisionPayload) => {
+                if (activeReservation?.id) {
+                  updateReservationStatus(
+                    activeReservation.id,
+                    decisionPayload.decision === 'approved' ? 'Approved' : 'Cancelled'
+                  );
+                }
+                if (decisionPayload.decision === 'approved') {
+                  navigateToPage('agreementSign');
+                }
+              }}
+            />
+          ) : page.type === 'bookingStatusHistory' ? (
+            <BookingStatusHistory
+              onApplyChange={() => navigateToPage('bookingApproval')}
+              onCancelBooking={(payload) => {
+                if (payload?.refId) updateReservationStatus(payload.refId, 'Cancelled');
+                navigateToPage('reservationsList');
               }}
             />
           ) : page.type === 'agreements' ? (
@@ -425,6 +541,14 @@ export default function App() {
               selectedReservationId={selectedReservationId}
               onToggleLicense={toggleLicenseCheck}
               onSignAgreement={signAgreement}
+            />
+          ) : page.type === 'agreementSign' ? (
+            <AgreementSignDownload
+              onDownload={() => {
+                if (activeReservation?.id) {
+                  signAgreement(activeReservation.id, activeReservation.customer?.fullName);
+                }
+              }}
             />
           ) : page.type === 'licenseCheck' ? (
             <LicenseVerificationPage
@@ -438,6 +562,25 @@ export default function App() {
               selectedReservationId={selectedReservationId}
               onSaveInspection={handleSaveInspection}
             />
+          ) : page.type === 'returnInspection' ? (
+            <ReturnInspection
+              onCompleteReturn={(summary) => {
+                setDraftBooking((prev) => ({ ...prev, settlement: summary }));
+                if (activeReservation?.id) {
+                  handleSaveInspection(activeReservation.id, 'return', summary);
+                }
+                navigateToPage('mileageFuel');
+              }}
+            />
+          ) : page.type === 'conditionChecklist' ? (
+            <ConditionChecklistUpload
+              onSaveReport={() => navigateToPage('returnInspection')}
+            />
+          ) : page.type === 'mileageFuel' ? (
+            <MileageFuelCharges
+              settlement={draftBooking.settlement || undefined}
+              onPostInvoice={() => navigateToPage('customerReviews')}
+            />
           ) : page.type === 'customerReviews' ? (
             <CustomerReviewsPage
               reservations={reservations}
@@ -447,7 +590,11 @@ export default function App() {
             <VehicleForm
               vehicle={page.vehicle}
               onCancel={() =>
-                setPage(selectedVehicle ? { type: 'details', vehicle: selectedVehicle } : { type: 'list' })
+                setPage(
+                  selectedVehicle
+                    ? { type: 'details', vehicle: selectedVehicle }
+                    : { type: 'list' }
+                )
               }
               onSave={saveVehicle}
             />
@@ -468,32 +615,32 @@ export default function App() {
             <MaintenanceDashboard
               vehicles={vehicles}
               records={serviceRecords}
-              onSchedule={() => setPage({ type: 'scheduleMaintenance' })}
-              onHistory={() => setPage({ type: 'maintenanceHistory' })}
+              onSchedule={() => navigateToPage('scheduleMaintenance')}
+              onHistory={() => navigateToPage('maintenanceHistory')}
               onServiceRecord={(record) => {
                 setSelectedServiceRecord(record || serviceRecords[0]);
-                setPage({ type: 'serviceRecord' });
+                navigateToPage('serviceRecord');
               }}
             />
           ) : page.type === 'maintenanceHistory' ? (
             <MaintenanceHistory
               vehicles={vehicles}
-              onBack={() => setPage({ type: 'maintenance' })}
+              onBack={() => navigateToPage('maintenance')}
               onViewRecord={(record) => {
                 setSelectedServiceRecord(record);
-                setPage({ type: 'serviceRecord' });
+                navigateToPage('serviceRecord');
               }}
             />
           ) : page.type === 'scheduleMaintenance' ? (
             <ScheduleMaintenance
               vehicles={vehicles}
-              onCancel={() => setPage({ type: 'maintenance' })}
+              onCancel={() => navigateToPage('maintenance')}
               onSave={scheduleMaintenance}
             />
           ) : page.type === 'serviceRecord' ? (
             <ServiceRecord
               record={selectedServiceRecord}
-              onCancel={() => setPage({ type: 'maintenance' })}
+              onCancel={() => navigateToPage('maintenance')}
               onSave={saveServiceRecord}
             />
           ) : page.type === 'vehicleCondition' && selectedVehicle ? (
@@ -507,7 +654,7 @@ export default function App() {
               vehicle={selectedVehicle}
               onBack={() => {
                 setSelectedVehicle(null);
-                setPage({ type: 'list' });
+                navigateToPage('list');
               }}
               onEdit={() => setPage({ type: 'form', vehicle: selectedVehicle })}
               onManagePhotos={() => setPage({ type: 'photos', vehicle: selectedVehicle })}
