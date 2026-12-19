@@ -1,30 +1,13 @@
 import { useMemo, useState } from 'react';
 
-const DEFAULT_RETURN = {
-  bookingRef: 'RES-0828',
-  vehicle: 'Nissan X-Trail (WP CAE-7190)',
-  customerName: 'Dilshan Jayawardena',
-  pickupOdometer: 42180,
-  includedKm: 750,
-  ratePerExtraKm: 0.45,
-  depositHold: 300,
-  defaultReturnOdometer: 43010,
-  fuelOptions: [
-    { label: '100% ($0.00)', shortfallCharge: 0 },
-    { label: '75% (-15L · $27.00)', shortfallCharge: 27 },
-    { label: '50% (-30L · $54.00)', shortfallCharge: 54 },
-    { label: '25% (-45L · $81.00)', shortfallCharge: 81 },
-  ],
-};
-
 export default function ReturnInspection({
-  data = DEFAULT_RETURN,
+  data,
   onCompleteReturn,
 }) {
   const [searchQuery, setSearchQuery] = useState('');
   const [status, setStatus] = useState('Return Pending');
   const [returnOdometer, setReturnOdometer] = useState(data.defaultReturnOdometer);
-  const [fuelIndex, setFuelIndex] = useState(1);
+  const [fuelIndex, setFuelIndex] = useState(0);
 
   const [noExteriorDamage, setNoExteriorDamage] = useState(true);
   const [keysAndSpareReturned, setKeysAndSpareReturned] = useState(true);
@@ -39,8 +22,8 @@ export default function ReturnInspection({
     const extraMileageCharge = Number((extraKm * data.ratePerExtraKm).toFixed(2));
 
     const fuelCharge = data.fuelOptions[fuelIndex]?.shortfallCharge ?? 0;
-    const cleaningFee = interiorDeepClean ? 25 : 0;
-    const lateFee = lateReturnFee ? 50 : 0;
+    const cleaningFee = interiorDeepClean ? 2500 : 0;
+    const lateFee = lateReturnFee ? 5000 : 0;
     const cleaningAndLateTotal = cleaningFee + lateFee;
 
     const totalExtraCharges = Number(
@@ -63,7 +46,7 @@ export default function ReturnInspection({
   }, [returnOdometer, fuelIndex, interiorDeepClean, lateReturnFee, data]);
 
   const handleComplete = () => {
-    setStatus('Completed & Settled');
+
     const summary = {
       bookingRef: data.bookingRef,
       returnOdometer: Number(returnOdometer),
@@ -74,11 +57,12 @@ export default function ReturnInspection({
       lateReturnFee,
       ...calc,
     };
-    onCompleteReturn?.(summary);
+    if(!onCompleteReturn(summary)) return;
+    setStatus('Completed & Settled');
     setSettledMessage(
-      `Return completed for #${data.bookingRef}. Extra charges: $${calc.totalExtraCharges.toFixed(
+      `Return completed for #${data.bookingRef}. Extra charges: LKR ${calc.totalExtraCharges.toFixed(
         2
-      )}, Deposit refund: $${calc.remainingDepositRefund.toFixed(2)}.`
+      )}, Deposit refund: LKR ${data.depositHold.toFixed(2)}.`
     );
   };
 
@@ -125,7 +109,7 @@ export default function ReturnInspection({
 
         <button
           type="button"
-          onClick={handleComplete}
+          disabled={!returnOdometer || Number(returnOdometer)<data.pickupOdometer} onClick={handleComplete}
           className="inline-flex items-center justify-center gap-2 bg-[#2563EB] hover:bg-[#1D4ED8] text-[#FFFFFF] text-[13px] font-medium px-4 py-2 rounded-[8px] transition-colors shrink-0"
         >
           <span>✓</span>
@@ -165,7 +149,7 @@ export default function ReturnInspection({
                   Return Odometer (km)
                 </label>
                 <input
-                  type="number"
+                  type="number" min={data.pickupOdometer}
                   value={returnOdometer}
                   onChange={(e) => setReturnOdometer(e.target.value)}
                   className="w-full border border-[#CBD5E1] rounded-[6px] px-3 py-2 text-[13px] text-[#0F172A] focus:outline-none focus:border-[#2563EB]"
@@ -219,7 +203,7 @@ export default function ReturnInspection({
               </label>
 
               <label className="border border-[#E2E8F0] rounded-[8px] px-3.5 py-2.5 flex items-center justify-between gap-2 text-[13px] text-[#0F172A] cursor-pointer">
-                <span>Interior Deep Clean Fee ($25)</span>
+                <span>Interior Deep Clean Fee (LKR 2,500)</span>
                 <input
                   type="checkbox"
                   checked={interiorDeepClean}
@@ -229,7 +213,7 @@ export default function ReturnInspection({
               </label>
 
               <label className="border border-[#E2E8F0] rounded-[8px] px-3.5 py-2.5 flex items-center justify-between gap-2 text-[13px] text-[#0F172A] cursor-pointer">
-                <span>Late Return (+2 hrs · $50)</span>
+                <span>Late Return (LKR 5,000)</span>
                 <input
                   type="checkbox"
                   checked={lateReturnFee}
@@ -256,21 +240,21 @@ export default function ReturnInspection({
             </div>
 
             <div className="flex items-center justify-between text-[#475569]">
-              <span>Extra Mileage (${data.ratePerExtraKm.toFixed(2)}/km)</span>
+              <span>Extra Mileage (LKR {data.ratePerExtraKm.toFixed(2)}/km)</span>
               <span className="font-medium text-[#0F172A]">
-                ${calc.extraMileageCharge.toFixed(2)}
+                LKR {calc.extraMileageCharge.toFixed(2)}
               </span>
             </div>
 
             <div className="flex items-center justify-between text-[#475569]">
               <span>Fuel Shortfall Charge</span>
-              <span className="font-medium text-[#0F172A]">${calc.fuelCharge.toFixed(2)}</span>
+              <span className="font-medium text-[#0F172A]">LKR {calc.fuelCharge.toFixed(2)}</span>
             </div>
 
             <div className="flex items-center justify-between text-[#475569]">
               <span>Cleaning / Late Return Fees</span>
               <span className="font-medium text-[#0F172A]">
-                ${calc.cleaningAndLateTotal.toFixed(2)}
+                LKR {calc.cleaningAndLateTotal.toFixed(2)}
               </span>
             </div>
           </div>
@@ -278,16 +262,16 @@ export default function ReturnInspection({
           <div className="border-t border-[#E2E8F0] pt-3 flex items-center justify-between">
             <span className="text-[13px] font-semibold text-[#0F172A]">Total Extra Charges</span>
             <span className="text-[17px] font-bold text-[#DC2626]">
-              ${calc.totalExtraCharges.toFixed(2)}
+              LKR {calc.totalExtraCharges.toFixed(2)}
             </span>
           </div>
 
           <div className="bg-[#EFF6FF] border border-[#BFDBFE] rounded-[8px] px-3.5 py-2.5 flex items-center justify-between">
             <span className="text-[11px] font-medium text-[#1D4ED8]">
-              Remaining Deposit Refund (${data.depositHold} hold)
+              Deposit held separately (LKR {data.depositHold} hold)
             </span>
             <span className="text-[16px] font-bold text-[#2563EB]">
-              ${calc.remainingDepositRefund.toFixed(2)}
+              LKR {data.depositHold.toFixed(2)}
             </span>
           </div>
         </aside>

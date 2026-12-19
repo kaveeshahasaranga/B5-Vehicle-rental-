@@ -1,21 +1,24 @@
+import { exportRows } from '../rentora/finance';
 import { useState } from 'react';
-import { Search, Download, Filter, Clock } from 'lucide-react';
+import { Search, Download, Clock } from 'lucide-react';
 import { useRental } from '../rentora/context';
 import { Button, Status } from '../rentora/UI';
 import { initialPayments, formatLKR } from '../data/financeData';
 
 function typeLabel(type) {
-  return {
-    Deposit: 'Deposit',
-    Balance: 'Balance payment',
-    'Full payment': 'Full payment',
-    Refund: 'Refund',
-  }[type] || type;
+  return (
+    {
+      Deposit: 'Deposit',
+      Balance: 'Balance payment',
+      'Full payment': 'Full payment',
+      Refund: 'Refund',
+    }[type] || type
+  );
 }
 
 export default function TransactionHistory() {
   const { db } = useRental();
-  const [payments] = useState(db.payments || initialPayments);
+  const payments = db.payments || initialPayments;
   const [search, setSearch] = useState('');
   const [typeFilter, setTypeFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
@@ -26,7 +29,7 @@ export default function TransactionHistory() {
         .toLowerCase()
         .includes(search.toLowerCase()) &&
       (!typeFilter || p.type === typeFilter) &&
-      (!statusFilter || p.status === statusFilter)
+      (!statusFilter || p.status === statusFilter),
   );
 
   const total = filtered.reduce((s, p) => s + Number(p.amount || 0), 0);
@@ -35,13 +38,19 @@ export default function TransactionHistory() {
     <div className="p-[24px]">
       <div className="r-row r-links" style={{ marginBottom: 16, gap: 12 }}>
         <div>
-          <h1 className="text-[28px] font-semibold text-[#102139]">Transaction History</h1>
+          <h1 className="text-[28px] font-semibold text-[#102139]">
+            Transaction History
+          </h1>
           <p className="text-[#53657c] mt-0.5">
             View all deposit and payment transactions.
           </p>
         </div>
         <div className="r-push">
-          <Button secondary>
+          <Button
+            secondary
+            disabled={!filtered.length}
+            onClick={() => exportRows('transactions', filtered)}
+          >
             <Download size={16} strokeWidth={1.6} />
             Export CSV
           </Button>
@@ -110,7 +119,9 @@ export default function TransactionHistory() {
                     <td className="font-medium">{formatLKR(p.amount)}</td>
                     <td>{p.method}</td>
                     <td>{p.reference || '—'}</td>
-                    <td><Status>{p.status}</Status></td>
+                    <td>
+                      <Status>{p.status}</Status>
+                    </td>
                   </tr>
                 ))
               ) : (

@@ -1,7 +1,7 @@
 export const grants = {
   Customers: ['View', 'Create', 'Edit', 'Restrict'],
   Documents: ['View', 'Create', 'Verify'],
-  Bookings: ['View'],
+  Bookings: ['View', 'Manage'],
   'Staff accounts': ['View', 'Create', 'Edit'],
   Notifications: ['View', 'Create', 'Delete'],
   'Audit logs': ['View'],
@@ -17,7 +17,7 @@ export const baseRoles = [
     permissions: {
       Customers: ['View', 'Create', 'Edit'],
       Documents: ['View', 'Create', 'Verify'],
-      Bookings: ['View'],
+      Bookings: ['View', 'Manage'],
       'Staff accounts': ['View'],
       Notifications: ['View', 'Create'],
       Fleet: ['Manage'],

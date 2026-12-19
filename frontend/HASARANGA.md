@@ -1,6 +1,6 @@
 # Rentora frontend
 
-This project extends the GitHub source snapshot from branch `dilrukshy-frontend` at `0d3097a`. It contains the public website, authentication, staff and customer workspaces, system management, and the team's vehicle screens.
+The integrated frontend contains the public website, authentication, staff and customer workspaces, fleet, reservations and finance.
 
 ## Run locally
 
@@ -25,7 +25,7 @@ Open **Try a demo account** on Sign in, select a role, then choose Sign in. This
 
 ## Walkthrough
 
-1. From Home choose a branch and two dates. Search opens the existing vehicle catalogue. Availability uses the fleet's sample status and branch. Dates pass through to the rental planner. Date conflicts, real reservations and payments require the booking services.
+1. From Home choose a branch and two dates. Search opens the existing vehicle catalogue. Availability checks the vehicle status, branch, maintenance and overlapping reservations. Dates pass through to the rental planner and reservation request.
 2. Register a customer and complete the profile, including the birth date. Upload sample license images for both sides and optionally an identity document. Each PDF, JPEG or PNG must be at most 10 MB.
 3. Sign out, then sign in as Admin in the same browser at the same address. Under Documents select Review. Inspect both sides and any identity attachment. Approval stays unavailable until every submitted side has been opened and the expiry date is valid. Approve or enter a reason before rejecting. The customer can see the result in their profile and inbox.
 4. Under Customers, use a profile to view history or manage restrictions. Under Settings, change the minimum age or license validity and check eligibility again.
@@ -36,8 +36,23 @@ Open **Try a demo account** on Sign in, select a role, then choose Sign in. This
 
 - Hash routes are in `src/App.jsx`. Fleet screens remain accessible from Fleet management. Public vehicle search and date planning use `#/search` and `#/rental`.
 - `src/rentora/Store.jsx` holds demo state and records changes. `src/rentora/model.js` contains the permission and eligibility checks. `src/rentora/files.js` stores uploads in IndexedDB. Demo records and sessions use localStorage and sessionStorage. Clear this site's data to reset all demo changes.
-- The included server only exposes a health check. Before production, replace browser credentials and reset links with server authentication, enforce permissions and customer ownership on every endpoint, validate and protect documents on the server, and use durable audit records. Scheduled in-app messages are delivered in the local browser when the app is open or reopened. Email verification, SMS, email delivery, background scheduling and booking synchronization need server integrations. The local queue sends no external communications.
+- Scheduled in-app messages are delivered locally while the app is open or reopened. The demo sends no external email or SMS.
 
+## Connected rental demo
+
+Use the same origin and browser profile when switching between demo roles. New checkouts have an empty reservation list. The financial pages include separate sample entries.
+
+1. Choose an active branch, a future pickup and a later return from Home or the rental planner. Open Vehicles, pick a vehicle, and sign in as the verified demo customer. The reservation should show the same plate, dates and branch. Submit the request and open My bookings. Change or cancel is available before signing.
+2. Sign in as Admin or Staff and open Reservations. Review customer documents when prompted. Approval checks the linked customer, license, policy and availability again. A rejected or cancelled reservation frees its interval.
+3. Open the approved agreement, capture the customer's signature and download the PDF. Collect the security deposit when required. Complete pickup, enter a return odometer and fuel level, then post charges. Invoices opens filtered to the booking reference. Record a payment and check Transactions. The refundable deposit is separate from rental income.
+4. Open the Financial dashboard, Deposits, Transactions, Quotations, Invoices, Promotions and Reports from the workspace. Access is determined by role. Fleet management has shortcuts back into the workspace.
+5. Refresh after saving and check the same reservation, fleet status, customer history and audit entries.
+
+### Local services
+
+The Vite dev server mounts GET /api/health, POST /api/quote and POST /api/availability. The standalone service can also run with `node backend/server.js` from the repository root on port 3001. Requests include vehicle, start and end. Quote also takes addOns and availability takes reservations and services. The API performs calculations against a supplied snapshot and has no database. For a production build with a same-origin API set VITE_RENTORA_API=true at build time. Static and offline demos use the shared calculation functions locally.
+
+Use fictional data only. Browser storage cannot guarantee availability across devices. A live deployment needs authenticated server-side access control, durable shared data and transactional conflict checks, protected file storage, notification delivery and a payment provider.
 
 ## Frontend verification
 

@@ -5,25 +5,25 @@ export default function BookingCancellationChange({
   defaultReturnDate = '2026-12-16',
   defaultBranch = 'Colombo Airport Branch',
   policyText = 'Free cancellation up to 24 hours before pickup. 100% deposit refund applies ($300.00).',
+  branches,
   onSubmitChange,
   onConfirmCancel,
 }) {
   const [newReturnDate, setNewReturnDate] = useState(defaultReturnDate);
   const [returnBranch, setReturnBranch] = useState(defaultBranch);
-  const [cancellationReason, setCancellationReason] = useState(
-    'Customer travel schedule postponed.'
-  );
+  const [cancellationReason, setCancellationReason] = useState('');
   const [feedback, setFeedback] = useState('');
 
   const handleChangeRequest = (e) => {
     e.preventDefault();
-    onSubmitChange?.({ bookingCode, newReturnDate, returnBranch });
+    if (!onSubmitChange({ bookingCode, newReturnDate, returnBranch })) return;
     setFeedback(`Change request submitted for #${bookingCode} (${newReturnDate}, ${returnBranch}).`);
   };
 
   const handleCancelBooking = (e) => {
     e.preventDefault();
-    onConfirmCancel?.({ bookingCode, cancellationReason });
+    if(!cancellationReason.trim()) return setFeedback('Enter a cancellation reason.');
+    if(!onConfirmCancel({bookingCode,cancellationReason})) return;
     setFeedback(`Cancellation confirmed for #${bookingCode}.`);
   };
 
@@ -37,7 +37,7 @@ export default function BookingCancellationChange({
           Booking Cancellation &amp; Change Request
         </h2>
         <p className="text-[13px] text-[#64748B]">
-          Modify rental dates, change pickup/return branches, or process a booking cancellation with refund policy calculation.
+          Change the return date or branch, or cancel this booking. Changes require approval.
         </p>
       </div>
 
@@ -62,7 +62,7 @@ export default function BookingCancellationChange({
               New Return Date
             </label>
             <input
-              type="date"
+              type="date" required
               value={newReturnDate}
               onChange={(e) => setNewReturnDate(e.target.value)}
               className="w-full border border-[#CBD5E1] rounded-[6px] px-3 py-2 text-[14px] text-[#0F172A] focus:outline-none focus:border-[#2563EB]"
@@ -78,10 +78,7 @@ export default function BookingCancellationChange({
               onChange={(e) => setReturnBranch(e.target.value)}
               className="w-full border border-[#CBD5E1] rounded-[6px] px-3 py-2 text-[14px] text-[#0F172A] bg-[#FFFFFF] focus:outline-none focus:border-[#2563EB]"
             >
-              <option value="Colombo Airport Branch">Colombo Airport Branch</option>
-              <option value="Colombo Hub">Colombo Hub</option>
-              <option value="Kandy Branch">Kandy Branch</option>
-              <option value="Galle Branch">Galle Branch</option>
+              {branches.map(b=><option key={b}>{b}</option>)}
             </select>
           </div>
 

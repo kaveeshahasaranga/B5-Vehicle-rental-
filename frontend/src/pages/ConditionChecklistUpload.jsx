@@ -1,41 +1,41 @@
 import { useRef, useState } from 'react';
 
 const DEFAULT_CHECKLIST = [
-  { id: 'front-bumper', label: 'Front Bumper & Grille', checked: true },
-  { id: 'rear-bumper', label: 'Rear Bumper & Tailgate', checked: true },
-  { id: 'doors-panels', label: 'Left & Right Doors / Panels', checked: true },
-  { id: 'windshield-wipers', label: 'Windshield, Windows & Wipers', checked: true },
-  { id: 'tires-spare', label: 'Tires, Rims & Spare Wheel', checked: true },
-  { id: 'interior-infotainment', label: 'Interior Upholstery & Infotainment', checked: true },
-  { id: 'lights-signals', label: 'Headlights, Brake Lights & Indicators', checked: true },
-  { id: 'mirrors-glass', label: 'Side Mirrors & Rearview Glass', checked: true },
-  { id: 'fluids-battery', label: 'Engine Bay, Fluids & Battery', checked: true },
-  { id: 'brakes-steering', label: 'Brakes, Suspension & Steering', checked: true },
+  { id: 'front-bumper', label: 'Front Bumper & Grille', checked: false },
+  { id: 'rear-bumper', label: 'Rear Bumper & Tailgate', checked: false },
+  { id: 'doors-panels', label: 'Left & Right Doors / Panels', checked: false },
+  { id: 'windshield-wipers', label: 'Windshield, Windows & Wipers', checked: false },
+  { id: 'tires-spare', label: 'Tires, Rims & Spare Wheel', checked: false },
+  { id: 'interior-infotainment', label: 'Interior Upholstery & Infotainment', checked: false },
+  { id: 'lights-signals', label: 'Headlights, Brake Lights & Indicators', checked: false },
+  { id: 'mirrors-glass', label: 'Side Mirrors & Rearview Glass', checked: false },
+  { id: 'fluids-battery', label: 'Engine Bay, Fluids & Battery', checked: false },
+  { id: 'brakes-steering', label: 'Brakes, Suspension & Steering', checked: false },
 ];
 
 const DEFAULT_SLOTS = [
   {
     id: 'front-left',
     title: 'Front & Left Angle',
-    status: 'Uploaded',
+    status: 'Pending',
     required: true,
-    fileName: 'front_left_angle.jpg',
+    fileName: '',
     mode: 'upload',
   },
   {
     id: 'rear-right',
     title: 'Rear & Right Angle',
-    status: 'Uploaded',
+    status: 'Pending',
     required: true,
-    fileName: 'rear_right_angle.jpg',
+    fileName: '',
     mode: 'upload',
   },
   {
     id: 'dashboard-odo',
     title: 'Dashboard & Odometer',
-    status: 'Uploaded',
+    status: 'Pending',
     required: true,
-    fileName: 'dashboard_odometer.jpg',
+    fileName: '',
     mode: 'upload',
   },
   {
@@ -87,7 +87,7 @@ export default function ConditionChecklistUpload({
       uploadedCount,
       savedAt: new Date().toISOString(),
     };
-    onSaveReport?.(payload);
+    if(!onSaveReport(payload))return;
     setSavedBanner(
       `Condition report saved (${checkedCount}/${checklist.length} checks passed, ${uploadedCount}/${slots.length} photos uploaded).`
     );

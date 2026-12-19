@@ -1,23 +1,7 @@
 import { useMemo, useState } from 'react';
 
-const DEFAULT_SETTLEMENT = {
-  bookingRef: 'RES-0838',
-  vehicle: 'Nissan X-Trail',
-  customerName: 'Dilshan Jayawardena',
-  totalDistanceKm: 830,
-  includedKm: 750,
-  extraKmRate: 0.45,
-  fuelShortfallLiters: 15,
-  fuelRatePerLiter: 1.8,
-  returnedFuelPct: 75,
-  pickupFuelPct: 100,
-  depositHold: 300,
-  lateReturnOrCleaningFee: 0,
-  lateReturnNote: 'None recorded',
-};
-
 export default function MileageFuelCharges({
-  settlement = DEFAULT_SETTLEMENT,
+  settlement,
   onPostInvoice,
 }) {
   const [posted, setPosted] = useState(false);
@@ -41,11 +25,11 @@ export default function MileageFuelCharges({
   }, [settlement]);
 
   const handlePost = () => {
-    setPosted(true);
-    onPostInvoice?.({
+
+    if(onPostInvoice({
       bookingRef: settlement.bookingRef,
       ...breakdown,
-    });
+    })) setPosted(true);
   };
 
   return (
@@ -71,7 +55,7 @@ export default function MileageFuelCharges({
 
       {posted && (
         <div className="bg-[#EFF6FF] border border-[#BFDBFE] text-[#1D4ED8] text-[13px] px-4 py-2.5 rounded-[8px]">
-          Charges (${breakdown.totalCharges.toFixed(2)}) posted to invoice for #
+          Charges (LKR {breakdown.totalCharges.toFixed(2)}) posted to invoice for #
           {settlement.bookingRef}.
         </div>
       )}
@@ -101,10 +85,10 @@ export default function MileageFuelCharges({
         <div className="bg-[#FFFFFF] border border-[#E2E8F0] rounded-[10px] p-4 space-y-1">
           <div className="text-[11px] text-[#64748B]">Total Additional Charges</div>
           <div className="text-[20px] font-bold text-[#DC2626]">
-            ${breakdown.totalCharges.toFixed(2)}
+            LKR {breakdown.totalCharges.toFixed(2)}
           </div>
           <div className="text-[11px] text-[#64748B]">
-            Deducted from ${settlement.depositHold} deposit
+            Deposit held separately · LKR {settlement.depositHold} deposit
           </div>
         </div>
       </div>
@@ -117,7 +101,7 @@ export default function MileageFuelCharges({
           </h3>
           <button
             type="button"
-            onClick={handlePost}
+            disabled={!onPostInvoice || posted} onClick={handlePost}
             className="bg-[#2563EB] hover:bg-[#1D4ED8] text-[#FFFFFF] text-[12px] font-medium px-4 py-2 rounded-[6px] transition-colors"
           >
             {posted ? 'Posted to Invoice' : 'Post Charges to Invoice'}
@@ -137,20 +121,20 @@ export default function MileageFuelCharges({
               <tr>
                 <td className="py-3.5 px-5 font-medium text-[#0F172A]">Extra Mileage Fee</td>
                 <td className="py-3.5 px-5 text-[#64748B]">
-                  {breakdown.extraKm} km &times; ${settlement.extraKmRate.toFixed(2)} / km
+                  {breakdown.extraKm} km &times; LKR {settlement.extraKmRate.toFixed(2)} / km
                 </td>
                 <td className="py-3.5 px-5 text-right font-semibold text-[#0F172A]">
-                  ${breakdown.extraMileageFee.toFixed(2)}
+                  LKR {breakdown.extraMileageFee.toFixed(2)}
                 </td>
               </tr>
 
               <tr>
                 <td className="py-3.5 px-5 font-medium text-[#0F172A]">Fuel Refill Charge</td>
                 <td className="py-3.5 px-5 text-[#64748B]">
-                  {settlement.fuelShortfallLiters} L &times; ${settlement.fuelRatePerLiter.toFixed(2)} / L
+                  {settlement.fuelShortfallLiters} L &times; LKR {settlement.fuelRatePerLiter.toFixed(2)} / L
                 </td>
                 <td className="py-3.5 px-5 text-right font-semibold text-[#0F172A]">
-                  ${breakdown.fuelRefillCharge.toFixed(2)}
+                  LKR {breakdown.fuelRefillCharge.toFixed(2)}
                 </td>
               </tr>
 
@@ -160,7 +144,7 @@ export default function MileageFuelCharges({
                 </td>
                 <td className="py-3.5 px-5 text-[#64748B]">{settlement.lateReturnNote}</td>
                 <td className="py-3.5 px-5 text-right font-semibold text-[#0F172A]">
-                  ${breakdown.cleaningFee.toFixed(2)}
+                  LKR {breakdown.cleaningFee.toFixed(2)}
                 </td>
               </tr>
             </tbody>

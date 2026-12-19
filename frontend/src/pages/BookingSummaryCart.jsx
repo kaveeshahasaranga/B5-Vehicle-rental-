@@ -47,14 +47,8 @@ export default function BookingSummaryCart({
 
   const vehicleTotal = (vehicle?.dailyRate || 0) * (vehicle?.days || 1);
 
-  const addOnsTotal = useMemo(
-    () =>
-      addOns
-        .filter((item) => item.added)
-        .reduce((sum, item) => sum + item.dailyRate * (vehicle?.days || 1), 0),
-    [addOns, vehicle?.days]
-  );
-
+  const addOnsTotal = addOns.filter(item=>item.added)
+    .reduce((sum,item)=>sum+item.dailyRate*(vehicle?.days || 1),0);
   const addedCount = addOns.filter((item) => item.added).length;
   const cartItemsCount = (vehicle ? 1 : 0) + addedCount;
   const cartTotal = vehicleTotal + addOnsTotal;

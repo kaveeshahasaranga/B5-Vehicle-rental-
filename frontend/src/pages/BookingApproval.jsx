@@ -29,7 +29,7 @@ export default function BookingApproval({
   request = DEFAULT_REQUEST,
   onDecision,
 }) {
-  const [status, setStatus] = useState(request.status || 'Pending Decision');
+  const status = request.status || 'Pending Decision';
   const [rejectionReason, setRejectionReason] = useState('');
   const [decisionNotes, setDecisionNotes] = useState(request.defaultNotes || '');
   const [error, setError] = useState('');
@@ -40,7 +40,7 @@ export default function BookingApproval({
       return;
     }
     setError('');
-    setStatus('Rejected');
+
     onDecision?.({
       requestId: request.requestId,
       decision: 'rejected',
@@ -51,7 +51,7 @@ export default function BookingApproval({
 
   const handleApprove = () => {
     setError('');
-    setStatus('Approved');
+
     onDecision?.({
       requestId: request.requestId,
       decision: 'approved',
@@ -183,7 +183,7 @@ export default function BookingApproval({
             </button>
             <button
               type="button"
-              onClick={handleApprove}
+              disabled={request.blocked} onClick={handleApprove}
               className="bg-[#DCFCE7] hover:bg-[#BBF7D0] text-[#15803D] text-[13px] font-medium py-2.5 px-3 rounded-[6px] transition-colors"
             >
               Approve Booking

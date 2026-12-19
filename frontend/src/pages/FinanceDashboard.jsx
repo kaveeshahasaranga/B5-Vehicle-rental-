@@ -1,25 +1,11 @@
-import { useState } from 'react';
-import {
-  TrendingUp,
-  TrendingDown,
-  CreditCard,
-  FileText,
-  Wallet,
-  RefreshCw,
-} from 'lucide-react';
+import { incomeByMonth } from '../rentora/finance';
+import { TrendingDown, CreditCard, FileText, Wallet } from 'lucide-react';
 import { useRental } from '../rentora/context';
-import {
-  Button,
-  Status,
-  Card,
-  Field,
-  Form,
-} from '../rentora/UI';
+import { Button, Status } from '../rentora/UI';
 import {
   initialDeposits,
   initialPayments,
   initialInvoices,
-  initialBookings,
   formatLKR,
 } from '../data/financeData';
 
@@ -27,32 +13,41 @@ function currency(n) {
   return formatLKR(n);
 }
 
-function statCard({ label, value, sub, icon: Icon, trend }) {
+function StatCard({ label, value, sub, icon: Icon, trend }) {
   return (
-    <a className="r-card r-stats" href="#" aria-label={label}>
-      <div className="rt-stat-icon"><Icon size={18} strokeWidth={2} /></div>
+    <div className="r-card" aria-label={label}>
+      <div className="rt-stat-icon">
+        <Icon size={18} strokeWidth={2} />
+      </div>
       <div>
         <span>{label}</span>
         <strong>{value}</strong>
         {sub && <span>{sub}</span>}
       </div>
       {trend !== undefined && (
-        <span
-          className={`r-status ${trend >= 0 ? 'green' : 'red'}`}
-        >
-          {trend >= 0 ? '+' : ''}{trend}%
+        <span className={`r-status ${trend >= 0 ? 'green' : 'red'}`}>
+          {trend >= 0 ? '+' : ''}
+          {trend}%
         </span>
       )}
-    </a>
+    </div>
   );
 }
 
-function miniChart({ title, bars, totalLabel }) {
+function MiniChart({ title, bars, totalLabel, count }) {
   const max = Math.max(...bars.map((b) => b.value), 1);
   return (
-    <div className="r-card r-charts">
+    <div className="r-card overflow-x-auto">
       <h2>{title}</h2>
-      <div style={{ height: 200, display: 'flex', alignItems: 'flex-end', gap: 12, padding: '20px 0' }}>
+      <div
+        style={{
+          height: 200,
+          display: 'flex',
+          alignItems: 'flex-end',
+          gap: 12,
+          padding: '20px 0',
+        }}
+      >
         {bars.map((b) => {
           const height = Math.round((b.value / max) * 140);
           return (
@@ -70,14 +65,15 @@ function miniChart({ title, bars, totalLabel }) {
                 style={{
                   width: '100%',
                   height: height + 'px',
-                  background:
-                    b.value >= 0 ? '#12936b' : '#dc556a',
+                  background: b.value >= 0 ? '#12936b' : '#dc556a',
                   borderRadius: '6px 6px 0 0',
                 }}
               />
-              <small style={{ color: '#53657c', fontSize: 11 }}>{b.label}</small>
+              <small style={{ color: '#53657c', fontSize: 11 }}>
+                {b.label}
+              </small>
               <span style={{ fontSize: 12, fontWeight: 600, color: '#102139' }}>
-                {currency(b.value)}
+                {count ? b.value : currency(b.value)}
               </span>
             </div>
           );
@@ -94,11 +90,10 @@ function miniChart({ title, bars, totalLabel }) {
 }
 
 export default function FinanceDashboard() {
-  const { db, user, can } = useRental();
+  const { db, can } = useRental();
   const deposits = db.deposits || initialDeposits;
   const payments = db.payments || initialPayments;
   const invoices = db.invoices || initialInvoices;
-  const bookings = db.bookings || initialBookings;
 
   const totalDeposits = deposits.reduce((s, d) => s + Number(d.amount || 0), 0);
   const paidDeposits = deposits.filter((d) => d.status === 'Paid').length;
@@ -111,18 +106,16 @@ export default function FinanceDashboard() {
     .filter((i) => i.status !== 'Paid')
     .reduce((s, i) => s + Number(i.balance || 0), 0);
   const paidInvoices = invoices.filter((i) => i.status === 'Paid').length;
-  const unpaidInvoices = invoices.filter((i) => i.status === 'Unpaid').length;
+  const unpaidInvoices = invoices.filter((i) => i.status !== 'Paid').length;
 
-  const monthlyLabels = ['Oct', 'Nov', 'Dec'];
-  const monthlyIncome = [
-    { label: 'Oct', value: 42000 },
-    { label: 'Nov', value: 36000 },
-    { label: 'Dec', value: 58000 },
-  ];
+  const monthlyIncome = incomeByMonth(payments).slice(-3);
   const depositStatus = [
     { label: 'Paid', value: paidDeposits },
     { label: 'Pending', value: pendingDeposits },
-    { label: 'Refunded', value: deposits.filter((d) => d.status === 'Refunded').length },
+    {
+      label: 'Refunded',
+      value: deposits.filter((d) => d.status === 'Refunded').length,
+    },
   ];
 
   const recentPayments = [...payments]
@@ -136,7 +129,9 @@ export default function FinanceDashboard() {
   return (
     <div className="p-[24px]">
       <div className="mb-6">
-        <h1 className="text-[28px] font-semibold text-[#102139]">Financial Dashboard</h1>
+        <h1 className="text-[28px] font-semibold text-[#102139]">
+          Financial Dashboard
+        </h1>
         <p className="text-[#53657c] mt-0.5">
           Track deposits, payments, invoices and rental income at a glance.
         </p>
@@ -144,55 +139,61 @@ export default function FinanceDashboard() {
 
       {/* KPI Cards */}
       <div className="r-stats" style={{ marginBottom: 24 }}>
-        <statCard
+        <StatCard
           label="Total Deposits"
           value={currency(totalDeposits)}
           sub={paidDeposits + ' paid · ' + pendingDeposits + ' pending'}
           icon={Wallet}
-          trend={12}
         />
-        <statCard
+        <StatCard
           label="Payments Received"
           value={currency(totalPaid)}
           sub={payments.length + ' transactions'}
           icon={CreditCard}
-          trend={8}
         />
-        <statCard
+        <StatCard
           label="Invoiced Amount"
           value={currency(totalInvoiced)}
           sub={paidInvoices + ' paid · ' + unpaidInvoices + ' unpaid'}
           icon={FileText}
-          trend={-4}
         />
-        <statCard
+        <StatCard
           label="Outstanding Balance"
           value={currency(Math.max(totalBalance, 0))}
           sub={unpaidInvoices + ' invoices due'}
           icon={TrendingDown}
-          trend={0}
         />
       </div>
 
       <div className="r-charts" style={{ marginBottom: 24 }}>
-        <miniChart
+        <MiniChart
           title="Monthly Rental Income"
           bars={monthlyIncome}
-          totalLabel={{ label: 'Total this quarter', value: currency(136000) }}
+          totalLabel={{
+            label: 'Displayed months',
+            value: currency(monthlyIncome.reduce((sum, b) => sum + b.value, 0)),
+          }}
         />
-        <miniChart
+        <MiniChart
           title="Deposit Status"
+          count
           bars={depositStatus}
-          totalLabel={{ label: 'Total deposits', value: currency(totalDeposits) }}
+          totalLabel={{
+            label: 'Total deposits',
+            value: currency(totalDeposits),
+          }}
         />
       </div>
 
       <div className="r-grid" style={{ gap: 24 }}>
-        <div className="r-card" style={{ gridColumn: '1 / -1', minHeight: 300 }}>
+        <div
+          className="r-card"
+          style={{ gridColumn: '1 / -1', minHeight: 300 }}
+        >
           <div className="r-row" style={{ marginBottom: 16, gap: 12 }}>
             <h2 style={{ fontSize: 17, fontWeight: 600 }}>Recent Payments</h2>
-            <Button secondary size>
-              <RefreshCw size={16} strokeWidth={1.6} />
+            <Button secondary to="/transactions">
+              All transactions
             </Button>
           </div>
           <div className="r-scroll" style={{ maxHeight: 320 }}>
@@ -217,7 +218,9 @@ export default function FinanceDashboard() {
                     <td className="font-medium">{currency(p.amount)}</td>
                     <td>{p.method}</td>
                     <td>{p.date}</td>
-                    <td><Status>{p.status}</Status></td>
+                    <td>
+                      <Status>{p.status}</Status>
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -225,9 +228,14 @@ export default function FinanceDashboard() {
           </div>
         </div>
 
-        <div className="r-card" style={{ gridColumn: '1 / -1', minHeight: 300 }}>
+        <div
+          className="r-card"
+          style={{ gridColumn: '1 / -1', minHeight: 300 }}
+        >
           <div className="r-row" style={{ marginBottom: 16, gap: 12 }}>
-            <h2 style={{ fontSize: 17, fontWeight: 600 }}>Upcoming Balances Due</h2>
+            <h2 style={{ fontSize: 17, fontWeight: 600 }}>
+              Upcoming Balances Due
+            </h2>
           </div>
           <div className="r-scroll" style={{ maxHeight: 320 }}>
             <table className="r-table">
@@ -253,7 +261,9 @@ export default function FinanceDashboard() {
                       {currency(i.balance)}
                     </td>
                     <td>{i.dueDate}</td>
-                    <td><Status>{i.status}</Status></td>
+                    <td>
+                      <Status>{i.status}</Status>
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -261,7 +271,7 @@ export default function FinanceDashboard() {
           </div>
           <div className="r-editor" style={{ marginTop: 0 }}>
             {can('Finance', 'Create') && (
-              <Button>Record a new payment</Button>
+              <Button to="/invoices">Record a new payment</Button>
             )}
           </div>
         </div>

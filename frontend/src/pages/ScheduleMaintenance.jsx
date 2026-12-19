@@ -1,3 +1,4 @@
+import {today} from '../rentora/model';
 import { useState } from 'react';
 import { AlertTriangle, CalendarDays } from 'lucide-react';
 
@@ -14,8 +15,8 @@ export default function ScheduleMaintenance({ vehicles, onCancel, onSave }) {
   const [vehicleId, setVehicleId] = useState(vehicles.find((vehicle) => vehicle.name === 'Honda Fit')?.id || vehicles[0]?.id || '');
   const [serviceType, setServiceType] = useState(serviceOptions[0]);
   const [priority, setPriority] = useState('Normal');
-  const [startDate, setStartDate] = useState('2026-12-12');
-  const [expectedReturn, setExpectedReturn] = useState('2026-12-13');
+  const [startDate, setStartDate] = useState(today);
+  const [expectedReturn, setExpectedReturn] = useState(today);
   const [provider, setProvider] = useState('AutoCare Colombo');
   const [estimatedCost, setEstimatedCost] = useState('28000');
   const [odometer, setOdometer] = useState('49,860 km');
