@@ -47,7 +47,7 @@ export default function Sidebar({
                 return (
                   <button
                     key={item}
-                    onClick={() => onSelectMenu(item)}
+                    onClick={() => onSelectMenu?.(item)}
                     className={`w-full text-left px-3 py-2.5 rounded-[6px] text-[14px] font-medium transition-colors ${
                       isActive
                         ? 'bg-[#2563EB] text-[#FFFFFF]'
@@ -66,10 +66,10 @@ export default function Sidebar({
       <div className="p-4">
         <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-[10px] p-3">
           <div className="text-[13px] font-medium text-[#334155]">
-            {user.name}
+            {user?.name || 'Guest'}
           </div>
           <button
-            onClick={logout}
+            onClick={() => logout?.()}
             className="text-[12px] text-[#334155]/70 hover:text-[#2563EB] mt-0.5"
           >
             Sign out
