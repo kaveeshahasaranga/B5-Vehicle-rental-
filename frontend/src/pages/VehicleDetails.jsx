@@ -1,7 +1,10 @@
+import VehicleImage from '../components/VehicleImage';
 import { useState } from 'react';
-import { Car, Power, Pencil, ClipboardCheck } from 'lucide-react';
+import { Power, Pencil, ClipboardCheck } from 'lucide-react';
 
 export default function VehicleDetails({ vehicle, onBack, onEdit, onManagePhotos, onDeactivate, onCondition }) {
+  const [activePhoto, setActivePhoto] = useState(0);
+  const photos = vehicle.photos || [];
   const [status, setStatus] = useState(vehicle.status);
 
   return (
@@ -51,25 +54,18 @@ export default function VehicleDetails({ vehicle, onBack, onEdit, onManagePhotos
             </button>
           </div>
 
-          {/* Main Photo Placeholder */}
-          <div className="relative h-[220px] rounded-[10px] bg-[#DBEAFE]/50 border border-[#E2E8F0] flex items-center justify-center mb-3">
-            <span className="absolute top-3 left-3 bg-[#2563EB] text-[#FFFFFF] text-[11px] font-medium px-2.5 py-1 rounded-[6px]">
-              Cover photo
-            </span>
-            <Car className="w-16 h-16 text-[#2563EB]/60" />
-          </div>
-
-          {/* 4 Thumbnails */}
-          <div className="grid grid-cols-4 gap-3">
-            {[1, 2, 3, 4].map((thumb) => (
-              <div
-                key={thumb}
-                className="h-[56px] rounded-[6px] bg-[#F8FAFC] border border-[#E2E8F0] flex items-center justify-center"
-              >
-                <Car className="w-5 h-5 text-[#334155]/40" />
-              </div>
-            ))}
-          </div>
+          <VehicleImage vehicle={vehicle} photo={photos[activePhoto]} fit className="mx-auto w-full max-w-[540px] rounded-xl" />
+          {photos.length > 1 && (
+            <div className="mt-3 flex flex-wrap justify-center gap-2">
+              {photos.map((photo, index) => (
+                <button key={photo.id} type="button" aria-pressed={index === activePhoto}
+                  aria-label={'Show photo ' + (index + 1)} onClick={() => setActivePhoto(index)}
+                  className="rounded-lg aria-pressed:ring-2 aria-pressed:ring-blue-600 aria-pressed:ring-offset-2">
+                  <VehicleImage vehicle={vehicle} photo={photo} className="w-[75px] rounded-lg" />
+                </button>
+              ))}
+            </div>
+          )}
         </div>
 
         {/* Status Card */}

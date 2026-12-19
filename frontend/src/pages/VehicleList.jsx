@@ -1,3 +1,4 @@
+import VehicleImage from '../components/VehicleImage';
 import { useState } from 'react';
 import { Power } from 'lucide-react';
 
@@ -110,9 +111,16 @@ export default function VehicleList({ vehicles, onSelectVehicle, onAddVehicle, o
                 >
                   <td className="px-4 text-[13px] font-medium text-[#334155]">{vehicle.id}</td>
                   <td className="px-4 py-2">
+                    <div className="flex items-center gap-3">
+                      <button onClick={() => onSelectVehicle(vehicle)} aria-label={'View ' + vehicle.name} className="shrink-0 rounded-lg">
+                        <VehicleImage vehicle={vehicle} className="w-[84px] rounded-lg" />
+                      </button>
+                      <div className="whitespace-nowrap">
                     <div className="font-medium text-[14px] text-[#334155]">{vehicle.name}</div>
                     <div className="text-[12px] text-[#334155]/65">
                       {vehicle.year} · {vehicle.fuel} · {vehicle.transmission}
+                    </div>
+                    </div>
                     </div>
                   </td>
                   <td className="px-4 text-[14px] text-[#334155]">{vehicle.plate}</td>

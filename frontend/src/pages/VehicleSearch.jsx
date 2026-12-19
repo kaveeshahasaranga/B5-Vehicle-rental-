@@ -1,3 +1,4 @@
+import VehicleImage from '../components/VehicleImage';
 import { useMemo, useState } from 'react';
 import { CalendarDays, MapPin, Search, Settings2, Users } from 'lucide-react';
 import PublicHeader from '../components/PublicHeader';
@@ -231,29 +232,27 @@ export default function VehicleSearch({ vehicles, trip = {}, onNavigate }) {
               </select>
             </div>
 
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
               {visible.length ? (
                 visible.map((vehicle) => (
                   <article
                     key={vehicle.id}
                     className="overflow-hidden rounded-[10px] border border-[#E2E8F0] bg-white"
                   >
-                    {vehicle.status === 'Available' && (
-                      <span className="absolute ml-3 mt-3 rounded-full bg-emerald-500 px-2 py-1 text-[9px] text-white">
-                        Best value
-                      </span>
-                    )}
-                    <div className="flex h-[150px] items-center justify-center bg-[#F8FAFC]">
-                      <span className="text-[54px] text-[#94A3B8]">▱</span>
-                    </div>
-                    <div className="p-3">
-                      <h3 className="text-[13px] font-semibold text-[#334155]">
-                        {vehicle.make} {vehicle.model}
-                      </h3>
-                      <p className="mt-1 text-[10px] text-[#334155]/65">
+                    <VehicleImage vehicle={vehicle} className="w-full" />
+                    <div className="p-4">
+                      <div className="flex flex-wrap items-center justify-between gap-1.5">
+                        <h3 className="text-[16px] font-semibold text-[#102139]">
+                          {vehicle.name}
+                        </h3>
+                        <span className="rounded-full bg-emerald-50 px-2 py-1 text-[11px] font-semibold text-emerald-800">
+                          Available
+                        </span>
+                      </div>
+                      <p className="mt-1 text-xs text-[#53657C]">
                         {vehicle.category} · {vehicle.year} · {vehicle.branch}
                       </p>
-                      <div className="mt-2 flex items-center gap-3 text-[10px] text-[#334155]/65">
+                      <div className="mt-2 flex items-center gap-3 text-xs text-[#53657C]">
                         <span className="flex items-center gap-1">
                           <Users className="h-3 w-3" />
                           {vehicle.seats} seats
@@ -277,7 +276,7 @@ export default function VehicleSearch({ vehicles, trip = {}, onNavigate }) {
                               branch: vehicle.branch,
                             })
                           }
-                          className="h-[34px] rounded-[6px] bg-[#2563EB] px-3 text-[11px] font-medium text-white"
+                          className="h-10 rounded-lg bg-[#1758D6] px-4 text-[13px] hover:bg-[#144AB5] font-medium text-white"
                         >
                           Reserve
                         </button>

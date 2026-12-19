@@ -324,6 +324,19 @@ export default function Fleet({ publicPage }) {
           ) : page.type === 'photos' ? (
             <VehiclePhotos
               vehicle={page.vehicle}
+              onSave={updated => {
+                const current = vehicles.find(v => v.id === updated.id);
+                if (!current || JSON.stringify(current.photos) !== JSON.stringify(page.vehicle.photos)) {
+                  notify('Vehicle photos changed. Reopen this vehicle to refresh.');
+                  return false;
+                }
+                const next = { ...current, photos: updated.photos };
+                if (!save({ vehicles: vehicles.map(v => v.id === next.id ? next : v) },
+                  'Fleet', 'Vehicle photos updated', next.id)) return false;
+                openVehicle(next);
+                notify('Vehicle photos saved.');
+                return true;
+              }}
               onBack={() => setPage({ type: 'details', vehicle: page.vehicle })}
             />
           ) : page.type === 'categories' ? (

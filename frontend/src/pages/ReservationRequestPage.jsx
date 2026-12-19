@@ -1,3 +1,4 @@
+import VehicleImage from '../components/VehicleImage';
 import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { initialVehicles } from '../data/vehiclesData';
@@ -171,6 +172,16 @@ export default function ReservationRequestPage() {
       disabled={!!issue || !person}
     >
       <h2>Vehicle and driver</h2>
+      {vehicle && (
+        <div className="mb-5 flex items-center gap-4 rounded-xl bg-slate-50 p-3">
+          <VehicleImage vehicle={vehicle} className="w-1/3 max-w-[156px] shrink-0 rounded-lg" />
+          <div>
+            <strong>{vehicle.name} · {vehicle.year}</strong>
+            <p>{vehicle.plate} · {vehicle.branch}</p>
+            <p>{formatLKR(vehicle.dailyRate)} / day</p>
+          </div>
+        </div>
+      )}
       <div className="r-grid">
         <Field
           label="Vehicle · pickup branch"
