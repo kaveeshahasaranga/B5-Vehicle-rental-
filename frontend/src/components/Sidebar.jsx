@@ -1,4 +1,4 @@
-const menuItems = [
+const MENU_ITEMS = [
   'Overview',
   'Vehicles',
   'Categories',
@@ -6,12 +6,41 @@ const menuItems = [
   'Pricing & rates',
   'Add-ons',
   'Maintenance',
+  'Reservations',
+  'Rental Agreements',
+  'Pickup & Return',
+  'ID & License Check',
+  'Customer Reviews',
+  'Deposits & Invoices',
   'Settings',
 ];
 
+const RENTAL_SUB_PAGES = {
+  Reservations: [
+    { type: 'reservationsList', label: 'Bookings List' },
+    { type: 'reservationRequest', label: 'New Reservation' },
+    { type: 'bookingCart', label: 'Booking Cart' },
+    { type: 'customerBookingDetails', label: 'Customer Details' },
+    { type: 'bookingApproval', label: 'Approval & Rejection' },
+    { type: 'bookingStatusHistory', label: 'Status & History' },
+  ],
+  'Rental Agreements': [
+    { type: 'agreements', label: 'Agreement Verification' },
+    { type: 'agreementSign', label: 'Sign & Download' },
+  ],
+  'Pickup & Return': [
+    { type: 'pickupReturn', label: 'Pickup Inspection' },
+    { type: 'returnInspection', label: 'Return Inspection' },
+    { type: 'conditionChecklist', label: 'Condition Checklist' },
+    { type: 'mileageFuel', label: 'Mileage & Fuel' },
+  ],
+};
+
 export default function Sidebar({
   activeMenu = 'Vehicles',
+  activePageType,
   onSelectMenu,
+  onSelectPage,
   user,
   logout,
   settings,
@@ -40,15 +69,16 @@ export default function Sidebar({
             Workspace
           </div>
           <nav className="space-y-1">
-            {menuItems
-              .filter((item) => settings || item !== 'Settings')
-              .map((item) => {
-                const isActive = activeMenu === item;
-                return (
+            {MENU_ITEMS.filter((item) => settings || item !== 'Settings').map((item) => {
+              const isActive = activeMenu === item;
+              const subPages = RENTAL_SUB_PAGES[item];
+
+              return (
+                <div key={item} className="space-y-0.5">
                   <button
-                    key={item}
+                    type="button"
                     onClick={() => onSelectMenu?.(item)}
-                    className={`w-full text-left px-3 py-2.5 rounded-[6px] text-[14px] font-medium transition-colors ${
+                    className={`w-full text-left px-3 py-2.5 rounded-[6px] text-[14px] font-medium transition-colors cursor-pointer ${
                       isActive
                         ? 'bg-[#2563EB] text-[#FFFFFF]'
                         : 'text-[#334155] hover:bg-[#F8FAFC]'
@@ -56,8 +86,31 @@ export default function Sidebar({
                   >
                     {item}
                   </button>
-                );
-              })}
+
+                  {isActive && subPages && onSelectPage && (
+                    <div className="ml-3 pl-2.5 border-l border-[#E2E8F0] space-y-0.5 py-1">
+                      {subPages.map((sub) => {
+                        const isSubActive = activePageType === sub.type;
+                        return (
+                          <button
+                            key={sub.type}
+                            type="button"
+                            onClick={() => onSelectPage(sub.type)}
+                            className={`w-full text-left px-2.5 py-1.5 rounded-[6px] text-[12px] transition-colors cursor-pointer ${
+                              isSubActive
+                                ? 'bg-[#EFF6FF] text-[#2563EB] font-semibold'
+                                : 'text-[#475569] hover:bg-[#F8FAFC] hover:text-[#0F172A]'
+                            }`}
+                          >
+                            {sub.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
           </nav>
         </div>
       </div>
@@ -69,8 +122,9 @@ export default function Sidebar({
             {user?.name || 'Guest'}
           </div>
           <button
+            type="button"
             onClick={() => logout?.()}
-            className="text-[12px] text-[#334155]/70 hover:text-[#2563EB] mt-0.5"
+            className="text-[12px] text-[#334155]/70 hover:text-[#2563EB] mt-0.5 cursor-pointer"
           >
             Sign out
           </button>
