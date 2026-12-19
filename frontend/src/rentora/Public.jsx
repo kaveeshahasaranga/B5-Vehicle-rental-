@@ -120,7 +120,7 @@ function Search() {
         }
         onSave={({ branch }) => {
           if (!dates.pickup) {
-            setStart(dates.pickup || today());
+            setStart(dates.pickup || followingDay(today()));
             setOpen(true);
             return;
           }
@@ -152,7 +152,7 @@ function Search() {
             type="button"
             className="r-date"
             onClick={() => {
-              setStart(dates.pickup || today());
+              setStart(dates.pickup || followingDay(today()));
               setOpen(true);
             }}
           >
@@ -186,7 +186,7 @@ function Search() {
               label="Pickup date"
               type="date"
               name="pickup"
-              defaultValue={dates.pickup || today()}
+              defaultValue={dates.pickup || followingDay(today())}
               min={today()}
               onChange={(e) => {
                 const v = e.target.value;

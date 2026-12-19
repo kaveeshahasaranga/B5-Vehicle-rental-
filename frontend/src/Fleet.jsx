@@ -1,5 +1,7 @@
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useRental } from './rentora/context';
+import { vehicleIssue, overlaps } from './rentora/reservations';
+import { today } from './rentora/model';
 import { useState } from 'react';
 import Sidebar from './components/Sidebar';
 import Navbar from './components/Navbar';
@@ -23,11 +25,11 @@ import { initialVehicles } from './data/vehiclesData';
 import { initialServiceRecords } from './data/maintenanceData';
 
 export default function Fleet({ publicPage }) {
-  const { db, save, can, user, logout } = useRental();
+  const { db, save, can, user, logout, notify } = useRental();
   const vehicles = db.vehicles || initialVehicles;
   const serviceRecords = db.serviceRecords || initialServiceRecords;
   const [selectedServiceRecord, setSelectedServiceRecord] = useState(
-    initialServiceRecords[2],
+    serviceRecords[2] || serviceRecords[0],
   );
   const [selectedVehicle, setSelectedVehicle] = useState(null);
   const [page, setPage] = useState({ type: 'list' });
@@ -46,11 +48,29 @@ export default function Fleet({ publicPage }) {
   const trip = Object.fromEntries(params);
   if (publicPage === 'search' || publicPage === 'rental') {
     return publicPage === 'rental' ? (
-      <RentalDateLocation trip={trip} onNavigate={navigatePublic} />
+      <RentalDateLocation
+        branches={db.branches
+          .filter((b) => b.status === 'Active')
+          .map((b) => b.name)}
+        trip={trip}
+        onNavigate={navigatePublic}
+      />
     ) : (
       <VehicleSearch
-        vehicles={vehicles.filter((v) =>
-          db.branches.some((b) => b.name === v.branch && b.status === 'Active'),
+        vehicles={vehicles.filter(
+          (v) =>
+            db.branches.some(
+              (b) => b.name === v.branch && b.status === 'Active',
+            ) &&
+            (!trip.pickup ||
+              !trip.returnDate ||
+              !vehicleIssue(
+                v,
+                trip.pickup + 'T' + (trip.pickupTime || '09:00'),
+                trip.returnDate + 'T' + (trip.returnTime || '09:00'),
+                db.reservations,
+                serviceRecords,
+              )),
         )}
         trip={trip}
         onNavigate={navigatePublic}
@@ -73,6 +93,14 @@ export default function Fleet({ publicPage }) {
   };
 
   const saveVehicle = (vehicle) => {
+    if (
+      vehicles.some(
+        (v) =>
+          v.id !== vehicle.id &&
+          v.plate.trim().toUpperCase() === vehicle.plate.trim().toUpperCase(),
+      )
+    )
+      return notify('This registration plate is already in use.');
     if (vehicle.id) {
       setVehicles((current) =>
         current.map((item) => (item.id === vehicle.id ? vehicle : item)),
@@ -137,6 +165,29 @@ export default function Fleet({ publicPage }) {
   };
 
   const scheduleMaintenance = (details) => {
+    if (
+      details.startDate < today() ||
+      details.expectedReturn < details.startDate
+    )
+      return notify('Check maintenance dates.');
+    if (
+      db.reservations.some(
+        (r) =>
+          (r.vehicleId === details.vehicle.id ||
+            r.plate === details.vehicle.plate) &&
+          !['Cancelled', 'Completed', 'Rejected', 'Expired'].includes(
+            r.status,
+          ) &&
+          overlaps(
+            r.pickupDate,
+            r.returnDate,
+            details.startDate,
+            details.expectedReturn + 'T23:59:59',
+          ),
+      )
+    ) {
+      return notify('Maintenance conflicts with a booking.');
+    }
     const record = {
       id: `SR-${String(232 + serviceRecords.length - initialServiceRecords.length).padStart(4, '0')}`,
       vehicleName: details.vehicle.name,
@@ -158,7 +209,7 @@ export default function Fleet({ publicPage }) {
     setVehicles(
       (current) =>
         current.map((vehicle) =>
-          vehicle.id === details.vehicle.id
+          vehicle.id === details.vehicle.id && details.startDate <= today()
             ? { ...vehicle, status: 'In maintenance' }
             : vehicle,
         ),
@@ -236,7 +287,11 @@ export default function Fleet({ publicPage }) {
         logout={logout}
         settings={can('System settings')}
         activeMenu={activeMenu}
+        bookings={can('Bookings')}
+        finance={can('Finance')}
         onSelectMenu={(menu) => {
+          if (menu === 'Deposits & Invoices') return navigate('/deposits');
+          if (menu === 'Reservations') return navigate('/bookings');
           if (menu === 'Overview') return navigate('/dashboard');
           if (menu === 'Settings') return navigate('/settings');
           setActiveMenu(menu);

@@ -20,7 +20,7 @@ const PHOTO_SLOTS = [
 export default function PickupReturnInspectionPage({
   reservations = [],
   selectedReservationId,
-  onSaveInspection,
+  onSaveInspection, initialOdometer,
 }) {
   const activeBooking = useMemo(() => {
     if (!reservations.length) return null;
@@ -29,18 +29,18 @@ export default function PickupReturnInspectionPage({
     );
   }, [reservations, selectedReservationId]);
 
-  const [mode, setMode] = useState('pickup');
-  const [odometer, setOdometer] = useState('18420');
+  const mode = 'pickup';
+  const [odometer, setOdometer] = useState(String(initialOdometer));
   const [fuelLevel, setFuelLevel] = useState('100% (Full Tank)');
   const [checkedItems, setCheckedItems] = useState(CHECKLIST_ITEMS);
   const [remarks, setRemarks] = useState(
-    'Minor scuff on rear left bumper noted and photographed.'
+    ''
   );
   const [photos, setPhotos] = useState({
-    front: true,
-    rear: true,
-    odometer: true,
-    interior: true,
+    front: false,
+    rear: false,
+    odometer: false,
+    interior: false,
   });
   const [toast, setToast] = useState('');
 
@@ -70,13 +70,13 @@ export default function PickupReturnInspectionPage({
   };
 
   const handleComplete = () => {
-    onSaveInspection?.(activeBooking.id, mode, {
+    if(!onSaveInspection(activeBooking.id, mode, {
       odometer: Number(odometer) || 0,
       fuel: fuelLevel,
       notes: remarks,
       checklistCount: checkedItems.length,
       photosUploaded: uploadedCount,
-    });
+    })) return;
     setToast(
       mode === 'pickup'
         ? `Pickup completed & keys released for #${activeBooking.id}.`
@@ -99,34 +99,12 @@ export default function PickupReturnInspectionPage({
           <p className="text-[12px] text-[#64748B] mt-1">
             Booking{' '}
             <span className="text-[#2563EB] font-medium">#{activeBooking.id}</span> ·{' '}
-            {activeBooking.vehicle || 'Toyota RAV4 Hybrid'} ({activeBooking.plate || 'WP CAB-4821'}) ·
-            Customer: {activeBooking.customer?.fullName || 'Kasun Perera'}
+            {activeBooking.vehicle} ({activeBooking.plate}) ·
+            Customer: {activeBooking.customer?.fullName}
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setMode('pickup')}
-            className={`h-[38px] px-3 rounded-[6px] text-[12px] font-medium cursor-pointer ${
-              mode === 'pickup'
-                ? 'bg-[#EFF6FF] text-[#1D4ED8] border border-blue-200'
-                : 'bg-white text-[#334155] border border-[#CBD5E1]'
-            }`}
-          >
-            Pickup
-          </button>
-          <button
-            type="button"
-            onClick={() => setMode('return')}
-            className={`h-[38px] px-3 rounded-[6px] text-[12px] font-medium cursor-pointer ${
-              mode === 'return'
-                ? 'bg-[#EFF6FF] text-[#1D4ED8] border border-blue-200'
-                : 'bg-white text-[#334155] border border-[#CBD5E1]'
-            }`}
-          >
-            Return
-          </button>
           <button
             type="button"
             onClick={handleComplete}
@@ -187,7 +165,7 @@ export default function PickupReturnInspectionPage({
                   <option value="75% (3/4 Tank)">75% (3/4 Tank)</option>
                   <option value="50% (1/2 Tank)">50% (1/2 Tank)</option>
                   <option value="25% (1/4 Tank)">25% (1/4 Tank)</option>
-                  <option value="Low">Low</option>
+                  <option value="0%">Empty</option>
                 </select>
               </div>
             </div>

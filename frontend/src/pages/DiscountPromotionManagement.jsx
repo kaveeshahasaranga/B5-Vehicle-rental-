@@ -1,29 +1,14 @@
 import { useState } from 'react';
 import { Plus, Tag, Search } from 'lucide-react';
 import { useRental } from '../rentora/context';
-import {
-  Button,
-  Field,
-  Form,
-  Modal,
-  Status,
-} from '../rentora/UI';
-import {
-  initialPromotions,
-  formatLKR,
-} from '../data/financeData';
-
-function promoStatusColor(status) {
-  return {
-    Active: 'green',
-    Expired: 'red',
-    Paused: 'amber',
-  }[status] || 'muted';
-}
+import { Button, Field, Form, Modal, Confirm, Status } from '../rentora/UI';
+import { initialPromotions, formatLKR } from '../data/financeData';
 
 export default function DiscountPromotionManagement() {
-  const { db, save, user, can } = useRental();
-  const [promotions, setPromotions] = useState(db.promotions || initialPromotions);
+  const { db, save, can } = useRental();
+  const [promotions, setPromotions] = useState(
+    db.promotions || initialPromotions,
+  );
   const [search, setSearch] = useState('');
 
   const [openCreate, setOpenCreate] = useState(false);
@@ -68,7 +53,7 @@ export default function DiscountPromotionManagement() {
             maxUses: Number(values.maxUses || 0),
             description: values.description || '',
           }
-        : p
+        : p,
     );
     setPromotions(updated);
     save({ promotions: updated }, 'Finance', 'Promotion updated', target.id);
@@ -80,24 +65,32 @@ export default function DiscountPromotionManagement() {
     const updated = promotions.map((p) =>
       p.id === target.id
         ? { ...p, status: p.status === 'Active' ? 'Paused' : 'Active' }
-        : p
+        : p,
     );
     setPromotions(updated);
-    save({ promotions: updated }, 'Finance', 'Promotion status changed', target.id);
+    save(
+      { promotions: updated },
+      'Finance',
+      'Promotion status changed',
+      target.id,
+    );
     setOpenToggle(null);
     return null;
   };
 
-  const filtered = promotions.filter(
-    (p) =>
-      (p.code + ' ' + p.type + ' ' + p.description).toLowerCase().includes(search.toLowerCase())
+  const filtered = promotions.filter((p) =>
+    (p.code + ' ' + p.type + ' ' + p.description)
+      .toLowerCase()
+      .includes(search.toLowerCase()),
   );
 
   return (
     <div className="p-[24px]">
       <div className="r-row r-links" style={{ marginBottom: 16, gap: 12 }}>
         <div>
-          <h1 className="text-[28px] font-semibold text-[#102139]">Discount & Promotion Management</h1>
+          <h1 className="text-[28px] font-semibold text-[#102139]">
+            Discount & Promotion Management
+          </h1>
           <p className="text-[#53657c] mt-0.5">
             Create and manage promotional codes and discounts.
           </p>
@@ -146,20 +139,34 @@ export default function DiscountPromotionManagement() {
                     <td className="font-medium">{p.code}</td>
                     <td>{p.type}</td>
                     <td>
-                      {p.type === 'Percentage' ? p.value + '%' : formatLKR(p.value)}
+                      {p.type === 'Percentage'
+                        ? p.value + '%'
+                        : formatLKR(p.value)}
                     </td>
                     <td>{formatLKR(p.minSpend)}</td>
                     <td>{formatLKR(p.maxDiscount)}</td>
                     <td>{p.startDate}</td>
                     <td>{p.endDate}</td>
-                    <td>{p.uses} / {p.maxUses || '∞'}</td>
-                    <td><Status>{p.status}</Status></td>
+                    <td>
+                      {p.uses} / {p.maxUses || '∞'}
+                    </td>
+                    <td>
+                      <Status>{p.status}</Status>
+                    </td>
                     <td>
                       <div className="r-links" style={{ gap: 8 }}>
-                        <Button secondary onClick={() => setOpenEdit(p)}>
+                        <Button
+                          secondary
+                          disabled={!can('Finance', 'Edit')}
+                          onClick={() => setOpenEdit(p)}
+                        >
                           Edit
                         </Button>
-                        <Button secondary onClick={() => setOpenToggle(p)}>
+                        <Button
+                          secondary
+                          disabled={!can('Finance', 'Edit')}
+                          onClick={() => setOpenToggle(p)}
+                        >
                           {p.status === 'Active' ? 'Pause' : 'Activate'}
                         </Button>
                       </div>
@@ -171,7 +178,11 @@ export default function DiscountPromotionManagement() {
                   <td colSpan={10}>
                     <div className="rt-empty">
                       <Tag size={26} />
-                      <span>{search ? 'No promotions match your filters.' : 'No promotions yet.'}</span>
+                      <span>
+                        {search
+                          ? 'No promotions match your filters.'
+                          : 'No promotions yet.'}
+                      </span>
                     </div>
                   </td>
                 </tr>
@@ -181,20 +192,55 @@ export default function DiscountPromotionManagement() {
         </div>
       </div>
 
+      {openToggle && (
+        <Confirm
+          title="Change promotion status?"
+          onConfirm={() => togglePromo(openToggle)}
+          close={() => setOpenToggle(null)}
+        >
+          {openToggle.status === 'Active' ? 'Pause' : 'Activate'}{' '}
+          {openToggle.code}?
+        </Confirm>
+      )}
       {openCreate && (
         <Modal title="Add Promotion" close={() => setOpenCreate(false)}>
-          <Form onSave={createPromo} submit="Create promotion" cancel={() => setOpenCreate(false)}>
+          <Form
+            onSave={createPromo}
+            submit="Create promotion"
+            cancel={() => setOpenCreate(false)}
+          >
             <div className="r-grid">
-              <Field label="Promo code" name="code" placeholder="e.g. WELCOME10" />
-              <Field label="Discount type" name="type" options={['Percentage', 'Fixed']} />
+              <Field
+                label="Promo code"
+                name="code"
+                placeholder="e.g. WELCOME10"
+              />
+              <Field
+                label="Discount type"
+                name="type"
+                options={['Percentage', 'Fixed']}
+              />
               <Field label="Value" name="value" type="number" />
               <Field label="Min. spend (LKR)" name="minSpend" type="number" />
-              <Field label="Max discount (LKR)" name="maxDiscount" type="number" />
+              <Field
+                label="Max discount (LKR)"
+                name="maxDiscount"
+                type="number"
+              />
               <Field label="Valid from" name="startDate" type="date" />
               <Field label="Valid to" name="endDate" type="date" />
-              <Field label="Status" name="status" options={['Active', 'Paused', 'Expired']} />
+              <Field
+                label="Status"
+                name="status"
+                options={['Active', 'Paused', 'Expired']}
+              />
               <Field label="Max uses" name="maxUses" type="number" />
-              <Field label="Description" name="description" type="textarea" wide />
+              <Field
+                label="Description"
+                name="description"
+                type="textarea"
+                wide
+              />
             </div>
           </Form>
         </Modal>
@@ -209,16 +255,66 @@ export default function DiscountPromotionManagement() {
             cancel={() => setOpenEdit(null)}
           >
             <div className="r-grid">
-              <Field label="Promo code" name="code" defaultValue={openEdit.code} />
-              <Field label="Discount type" name="type" defaultValue={openEdit.type} options={['Percentage', 'Fixed']} />
-              <Field label="Value" name="value" type="number" defaultValue={openEdit.value} />
-              <Field label="Min. spend (LKR)" name="minSpend" type="number" defaultValue={openEdit.minSpend} />
-              <Field label="Max discount (LKR)" name="maxDiscount" type="number" defaultValue={openEdit.maxDiscount} />
-              <Field label="Valid from" name="startDate" type="date" defaultValue={openEdit.startDate} />
-              <Field label="Valid to" name="endDate" type="date" defaultValue={openEdit.endDate} />
-              <Field label="Status" name="status" defaultValue={openEdit.status} options={['Active', 'Paused', 'Expired']} />
-              <Field label="Max uses" name="maxUses" type="number" defaultValue={openEdit.maxUses} />
-              <Field label="Description" name="description" type="textarea" defaultValue={openEdit.description} wide />
+              <Field
+                label="Promo code"
+                name="code"
+                defaultValue={openEdit.code}
+              />
+              <Field
+                label="Discount type"
+                name="type"
+                defaultValue={openEdit.type}
+                options={['Percentage', 'Fixed']}
+              />
+              <Field
+                label="Value"
+                name="value"
+                type="number"
+                defaultValue={openEdit.value}
+              />
+              <Field
+                label="Min. spend (LKR)"
+                name="minSpend"
+                type="number"
+                defaultValue={openEdit.minSpend}
+              />
+              <Field
+                label="Max discount (LKR)"
+                name="maxDiscount"
+                type="number"
+                defaultValue={openEdit.maxDiscount}
+              />
+              <Field
+                label="Valid from"
+                name="startDate"
+                type="date"
+                defaultValue={openEdit.startDate}
+              />
+              <Field
+                label="Valid to"
+                name="endDate"
+                type="date"
+                defaultValue={openEdit.endDate}
+              />
+              <Field
+                label="Status"
+                name="status"
+                defaultValue={openEdit.status}
+                options={['Active', 'Paused', 'Expired']}
+              />
+              <Field
+                label="Max uses"
+                name="maxUses"
+                type="number"
+                defaultValue={openEdit.maxUses}
+              />
+              <Field
+                label="Description"
+                name="description"
+                type="textarea"
+                defaultValue={openEdit.description}
+                wide
+              />
             </div>
           </Form>
         </Modal>

@@ -35,6 +35,7 @@ const nav = [
   ['Roles & permissions', 'roles', ShieldCheck, 'Access'],
   ['Customers', 'customers', Contact, 'Customers'],
   ['Documents', 'documents', Files, 'Documents'],
+  ['Reservations', 'bookings', History, 'Bookings'],
   ['Fleet management', 'fleet', Car, 'Fleet', 'Manage'],
   ['Financial dashboard', 'finance', Wallet, 'Finance', 'View'],
   ['Deposits', 'deposits', CreditCard, 'Finance', 'View'],
@@ -50,6 +51,7 @@ const nav = [
 const personal = [
   ['My profile', 'profile', UserRound],
   ['Upload documents', 'profile/upload', FileUp],
+  ['My bookings', 'my-bookings', Car],
   ['Rental history', 'profile/history', History],
   ['Notifications', 'notifications', Bell],
   ['Browse vehicles', 'search', Search],

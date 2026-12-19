@@ -2,12 +2,45 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { seed } from './seed';
 import { RentalContext } from './context';
-import { allowed, stamp, scheduledInbox } from './model';
+import { grants, allowed, stamp, scheduledInbox } from './model';
 const key = 'rentora.frontend.v1';
+function loadRecords(raw) {
+  const data = raw ? JSON.parse(raw) : seed;
+  if (data.reservations) return data;
+  let previous = [];
+  try {
+    const old = JSON.parse(localStorage.getItem('binodya_reservations_v1'));
+    if (Array.isArray(old)) previous = old.filter((r) => r?.id && r.customer);
+  } catch {
+    /* Ignore unreadable legacy records. */
+  }
+  return {
+    ...data,
+    reservations: previous,
+    roles: data.roles.map((role) =>
+      role.name === 'Admin'
+        ? {
+            ...role,
+            permissions: {
+              ...grants,
+              ...role.permissions,
+              Bookings: grants.Bookings,
+            },
+          }
+        : role.name === 'Staff' && role.permissions.Bookings?.includes('View')
+          ? {
+              ...role,
+              permissions: {
+                ...role.permissions,
+                Bookings: ['View', 'Manage'],
+              },
+            }
+          : role,
+    ),
+  };
+}
 export default function Store({ children }) {
-  const [db, setDb] = useState(
-    () => JSON.parse(localStorage.getItem(key)) || seed,
-  );
+  const [db, setDb] = useState(() => loadRecords(localStorage.getItem(key)));
   const [uid, setUid] = useState(() => sessionStorage.getItem(key));
   const [notice, setNotice] = useState('');
   const navigate = useNavigate();
@@ -17,7 +50,7 @@ export default function Store({ children }) {
   useEffect(() => {
     function sync(event) {
       if (event.key !== key && event.key !== null) return;
-      const snapshot = event.newValue ? JSON.parse(event.newValue) : seed;
+      const snapshot = loadRecords(event.newValue);
       if (
         !event.newValue ||
         !snapshot.users.some(
@@ -66,8 +99,8 @@ export default function Store({ children }) {
   function save(patch, area, action, record, actor = user?.name || 'Visitor') {
     // A different tab could have changed the records during hashing or file I/O.
     const saved = localStorage.getItem(key);
-    if (saved && saved !== JSON.stringify(db)) {
-      setDb(JSON.parse(saved));
+    if (saved && JSON.stringify(loadRecords(saved)) !== JSON.stringify(db)) {
+      setDb(loadRecords(saved));
       setNotice(
         'Data changed in another tab. Check your entries and try again.',
       );
