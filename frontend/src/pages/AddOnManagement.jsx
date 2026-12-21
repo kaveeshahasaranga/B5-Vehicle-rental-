@@ -1,13 +1,14 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, useEffect } from 'react';
 import { Pencil, Trash2 } from 'lucide-react';
+import { useRental } from '../rentora/context';
 
 const initialAddOns = [
-  { id: 1, name: 'Child seat', description: 'For children 1–4 years', charged: 'Per day', price: 500, stock: 12, capacity: 15, applies: 'Car, SUV, Van', status: 'Active' },
-  { id: 2, name: 'GPS navigator', description: 'Offline maps of Sri Lanka', charged: 'Per day', price: 400, stock: 8, capacity: 10, applies: 'Car, SUV, Van', status: 'Active' },
-  { id: 3, name: 'Additional driver', description: 'Second licensed driver', charged: 'Per rental', price: 2000, stock: '', capacity: '', applies: 'All vehicles', status: 'Active' },
-  { id: 4, name: 'Full insurance cover', description: 'Zero excess on damage', charged: 'Per day', price: 1500, stock: '', capacity: '', applies: 'All vehicles', status: 'Active' },
-  { id: 5, name: 'Pocket Wi-Fi', description: 'Unlimited 4G data', charged: 'Per day', price: 600, stock: 0, capacity: 6, applies: 'All vehicles', status: 'Out of stock' },
-  { id: 6, name: 'Roof rack', description: 'For luggage and surfboards', charged: 'Per rental', price: 1000, stock: 4, capacity: 4, applies: 'Car, SUV', status: 'Inactive' },
+  { id: '1', name: 'Child seat', description: 'For children 1–4 years', charged: 'Per day', price: 500, stock: 12, capacity: 15, applies: 'Car, SUV, Van', status: 'Active' },
+  { id: '2', name: 'GPS navigator', description: 'Offline maps of Sri Lanka', charged: 'Per day', price: 400, stock: 8, capacity: 10, applies: 'Car, SUV, Van', status: 'Active' },
+  { id: '3', name: 'Additional driver', description: 'Second licensed driver', charged: 'Per rental', price: 2000, stock: '', capacity: '', applies: 'All vehicles', status: 'Active' },
+  { id: '4', name: 'Full insurance cover', description: 'Zero excess on damage', charged: 'Per day', price: 1500, stock: '', capacity: '', applies: 'All vehicles', status: 'Active' },
+  { id: '5', name: 'Pocket Wi-Fi', description: 'Unlimited 4G data', charged: 'Per day', price: 600, stock: 0, capacity: 6, applies: 'All vehicles', status: 'Out of stock' },
+  { id: '6', name: 'Roof rack', description: 'For luggage and surfboards', charged: 'Per rental', price: 1000, stock: 4, capacity: 4, applies: 'Car, SUV', status: 'Inactive' },
 ];
 
 const blankAddOn = {
@@ -23,19 +24,39 @@ const blankAddOn = {
 const controlClass = 'mt-1.5 h-[40px] w-full rounded-[6px] border border-[#CBD5E1] bg-white px-3 text-[12px] font-normal text-[#334155] outline-none focus:border-[#2563EB]';
 
 export default function AddOnManagement() {
-  const [addOns, setAddOns] = useState(initialAddOns);
-  const [search, setSearch] = useState('');
-  const [editingId, setEditingId] = useState(1);
-  const [form, setForm] = useState({ ...initialAddOns[0] });
+  const { db, save } = useRental();
+  const addOns = (db.addOns && db.addOns.length > 0 ? db.addOns : initialAddOns).map((a) => ({
+    ...a,
+    id: String(a.id),
+    charged: a.charged || a.pricingType || 'Per day',
+    price: Number(a.price ?? a.dailyPrice ?? 0),
+    stock: a.stock ?? '',
+    capacity: a.capacity ?? a.stock ?? '',
+    applies: a.applies || a.category || 'All vehicles',
+  }));
 
-  const filteredAddOns = useMemo(() => addOns.filter((addOn) =>
-    `${addOn.name} ${addOn.description}`.toLowerCase().includes(search.toLowerCase())
-  ), [addOns, search]);
+  const [search, setSearch] = useState('');
+  const [editingId, setEditingId] = useState(null);
+  const [form, setForm] = useState({ ...blankAddOn });
+
+  useEffect(() => {
+    if (!db.addOns || db.addOns.length === 0) {
+      save({ addOns: initialAddOns }, 'Fleet', 'Add-ons initialized', 'Add-ons');
+    }
+  }, []);
+
+  const filteredAddOns = useMemo(
+    () =>
+      addOns.filter((addOn) =>
+        `${addOn.name} ${addOn.description}`.toLowerCase().includes(search.toLowerCase()),
+      ),
+    [addOns, search],
+  );
 
   const updateForm = (field, value) => setForm((current) => ({ ...current, [field]: value }));
 
   const editAddOn = (addOn) => {
-    setEditingId(addOn.id);
+    setEditingId(String(addOn.id));
     setForm({ ...addOn });
   };
 
@@ -46,14 +67,32 @@ export default function AddOnManagement() {
 
   const saveAddOn = (event) => {
     event.preventDefault();
-    const saved = { ...form, price: Number(form.price), stock: form.stock === '' ? '' : Number(form.stock), capacity: form.stock === '' ? '' : Number(form.stock) };
-    if (editingId) {
-      setAddOns((current) => current.map((addOn) => addOn.id === editingId ? { ...saved, id: editingId } : addOn));
-    } else {
-      const id = Math.max(0, ...addOns.map((addOn) => addOn.id)) + 1;
-      setAddOns((current) => [...current, { ...saved, id }]);
-    }
+    const saved = {
+      ...form,
+      price: Number(form.price) || 0,
+      pricingType: form.charged,
+      category: form.applies,
+      stock: form.stock === '' ? '' : Number(form.stock),
+      capacity: form.stock === '' ? '' : Number(form.stock),
+    };
+
+    const nextAddOns = editingId
+      ? addOns.map((addOn) => (String(addOn.id) === editingId ? { ...saved, id: editingId } : addOn))
+      : [...addOns, { ...saved, id: String(Date.now()) }];
+
+    save(
+      { addOns: nextAddOns },
+      'Fleet',
+      editingId ? 'Add-on updated' : 'Add-on created',
+      saved.name,
+    );
     resetForm();
+  };
+
+  const deleteAddOn = (id, name) => {
+    const nextAddOns = addOns.filter((entry) => String(entry.id) !== String(id));
+    save({ addOns: nextAddOns }, 'Fleet', 'Add-on deleted', name);
+    if (editingId === String(id)) resetForm();
   };
 
   return (
@@ -90,11 +129,8 @@ export default function AddOnManagement() {
                   <td className={`px-4 ${addOn.status === 'Active' ? 'text-emerald-700' : addOn.status === 'Out of stock' ? 'text-red-600' : 'text-[#64748B]'}`}>{addOn.status}</td>
                   <td className="px-4">
                     <div className="flex items-center gap-3">
-                      <button onClick={() => editAddOn(addOn)} aria-label={`Edit ${addOn.name}`} className="text-[#2563EB]"><Pencil className="h-3.5 w-3.5" /></button>
-                      <button onClick={() => {
-                        setAddOns((current) => current.filter((entry) => entry.id !== addOn.id));
-                        if (editingId === addOn.id) resetForm();
-                      }} aria-label={`Delete ${addOn.name}`} className="text-[#DC2626]"><Trash2 className="h-3.5 w-3.5" /></button>
+                      <button type="button" onClick={() => editAddOn(addOn)} aria-label={`Edit ${addOn.name}`} className="text-[#2563EB]"><Pencil className="h-3.5 w-3.5" /></button>
+                      <button type="button" onClick={() => deleteAddOn(addOn.id, addOn.name)} aria-label={`Delete ${addOn.name}`} className="text-[#DC2626]"><Trash2 className="h-3.5 w-3.5" /></button>
                     </div>
                   </td>
                 </tr>
@@ -109,7 +145,7 @@ export default function AddOnManagement() {
       </section>
 
       <form onSubmit={saveAddOn} className="rounded-[10px] border border-[#E2E8F0] bg-white p-4">
-        <h3 className="text-[14px] font-medium text-[#334155]">{editingId ? 'Add / Edit add-on' : 'Add add-on'}</h3>
+        <h3 className="text-[14px] font-medium text-[#334155]">{editingId ? `Edit add-on: ${form.name}` : 'Add add-on'}</h3>
         <p className="mt-1 text-[11px] text-[#64748B]">Add-ons are offered in the “Add-ons” step of the booking flow.</p>
         <div className="mt-4 grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2 lg:grid-cols-3">
           <label className="text-[11px] font-medium text-[#334155]">Add-on name *
@@ -129,7 +165,7 @@ export default function AddOnManagement() {
             <select value={form.applies} onChange={(event) => updateForm('applies', event.target.value)} className={controlClass}><option>Car, SUV, Van</option><option>All vehicles</option><option>Car, SUV</option><option>Motorcycle, Scooter</option></select>
           </label>
           <label className="text-[11px] font-medium text-[#334155]">Status
-            <select value={form.status} onChange={(event) => updateForm('status', event.target.value)} className={controlClass}><option>Active</option><option>Inactive</option></select>
+            <select value={form.status} onChange={(event) => updateForm('status', event.target.value)} className={controlClass}><option>Active</option><option>Inactive</option><option>Out of stock</option></select>
           </label>
           <label className="text-[11px] font-medium text-[#334155] sm:col-span-2 lg:col-span-3">Description
             <input value={form.description} onChange={(event) => updateForm('description', event.target.value)} className={controlClass} />

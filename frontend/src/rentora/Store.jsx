@@ -3,7 +3,12 @@ import { useNavigate } from 'react-router-dom';
 import { seed } from './seed';
 import { RentalContext } from './context';
 import { grants, allowed, stamp, scheduledInbox } from './model';
+import { fleetApi } from '../api/fleetApi';
+import { initialVehicles } from '../data/vehiclesData';
+import { initialServiceRecords } from '../data/maintenanceData';
+
 const key = 'rentora.frontend.v1';
+
 function loadRecords(raw) {
   const data = raw ? JSON.parse(raw) : seed;
   if (data.reservations) return data;
@@ -39,6 +44,7 @@ function loadRecords(raw) {
     ),
   };
 }
+
 export default function Store({ children }) {
   const [db, setDb] = useState(() => loadRecords(localStorage.getItem(key)));
   const [uid, setUid] = useState(() => sessionStorage.getItem(key));
@@ -47,6 +53,50 @@ export default function Store({ children }) {
   const user = db.users.find((u) => u.id === uid && u.status === 'Active');
   const can = (...args) => allowed(db, user, ...args);
   const home = user?.cid ? '/profile' : '/dashboard';
+
+  useEffect(() => {
+    let active = true;
+    async function hydrateFleetFromBackend() {
+      try {
+        const [apiVehicles, apiCategories, apiAddOns, apiRecords] = await Promise.all([
+          fleetApi.getVehicles(),
+          fleetApi.getCategories(),
+          fleetApi.getAddOns(),
+          fleetApi.getMaintenance(),
+        ]);
+
+        const vehicles =
+          apiVehicles.length > 0
+            ? apiVehicles
+            : await fleetApi.syncVehicles(db.vehicles || initialVehicles);
+
+        const serviceRecords =
+          apiRecords.length > 0
+            ? apiRecords
+            : await fleetApi.syncMaintenance(db.serviceRecords || initialServiceRecords);
+
+        if (!active) return;
+        setDb((prev) => {
+          const next = {
+            ...prev,
+            vehicles,
+            serviceRecords,
+            ...(apiCategories.length > 0 && { categories: apiCategories }),
+            ...(apiAddOns.length > 0 && { addOns: apiAddOns }),
+          };
+          localStorage.setItem(key, JSON.stringify(next));
+          return next;
+        });
+      } catch (err) {
+        console.warn('Backend sync skipped (using local fallback):', err.message);
+      }
+    }
+    hydrateFleetFromBackend();
+    return () => {
+      active = false;
+    };
+  }, []);
+
   useEffect(() => {
     function sync(event) {
       if (event.key !== key && event.key !== null) return;
@@ -65,6 +115,7 @@ export default function Store({ children }) {
     window.addEventListener('storage', sync);
     return () => window.removeEventListener('storage', sync);
   }, []);
+
   useEffect(() => {
     let timer;
     function checkDelivery() {
@@ -90,20 +141,19 @@ export default function Store({ children }) {
       window.removeEventListener('focus', checkDelivery);
     };
   }, [db]);
+
   useEffect(() => {
     if (notice) {
       const timer = setTimeout(() => setNotice(''), 4200);
       return () => clearTimeout(timer);
     }
   }, [notice]);
+
   function save(patch, area, action, record, actor = user?.name || 'Visitor') {
-    // A different tab could have changed the records during hashing or file I/O.
     const saved = localStorage.getItem(key);
     if (saved && JSON.stringify(loadRecords(saved)) !== JSON.stringify(db)) {
       setDb(loadRecords(saved));
-      setNotice(
-        'Data changed in another tab. Check your entries and try again.',
-      );
+      setNotice('Data changed in another tab. Check your entries and try again.');
       return false;
     }
     const next = {
@@ -128,8 +178,23 @@ export default function Store({ children }) {
       return false;
     }
     setDb(next);
+
+    if (patch.vehicles) {
+      fleetApi.syncVehicles(patch.vehicles).catch((err) => console.error('Vehicle sync failed:', err));
+    }
+    if (patch.serviceRecords) {
+      fleetApi.syncMaintenance(patch.serviceRecords).catch((err) => console.error('Maintenance sync failed:', err));
+    }
+    if (patch.categories) {
+      fleetApi.syncCategories(patch.categories).catch((err) => console.error('Category sync failed:', err));
+    }
+    if (patch.addOns) {
+      fleetApi.syncAddOns(patch.addOns).catch((err) => console.error('Add-on sync failed:', err));
+    }
+
     return true;
   }
+
   function login(person, redirect) {
     sessionStorage.removeItem('rentora.reset');
     sessionStorage.setItem(key, person.id);
@@ -138,12 +203,14 @@ export default function Store({ children }) {
       replace: true,
     });
   }
+
   function logout() {
     save({}, 'Authentication', 'Signed out', uid);
     sessionStorage.removeItem(key);
     setUid(null);
     navigate('/login', { replace: true });
   }
+
   return (
     <RentalContext.Provider
       value={{ db, user, can, home, save, login, logout, notify: setNotice }}

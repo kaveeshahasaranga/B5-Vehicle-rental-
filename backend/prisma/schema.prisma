@@ -1,0 +1,87 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model VehicleCategory {
+  id          String   @id @default(uuid())
+  name        String   @unique
+  description String?
+  baseRate    Float    @default(0)
+  deposit     Float    @default(0)
+  icon        String?
+  status      String   @default("Active")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Vehicle {
+  id                 String   @id
+  name               String
+  make               String
+  model              String
+  year               Int
+  fuel               String   @default("Petrol")
+  transmission       String   @default("Auto")
+  fullTransmission   String   @default("Automatic")
+  plate              String   @unique
+  category           String
+  branch             String   @default("Colombo")
+  dailyRate          Float
+  weeklyRate         Float    @default(0)
+  monthlyRate        Float    @default(0)
+  deposit            Float    @default(0)
+  status             String   @default("Available")
+  nextBooking        String   @default("None")
+  odometer           String   @default("0 km")
+  nextService        String   @default("Not scheduled")
+  condition          String   @default("Good")
+  seats              Int      @default(5)
+  colour             String   @default("White")
+  luggage            String   @default("2 bags")
+  deactivationReason String?
+  deactivatedFrom    String?
+  photos             Json?
+  inspection         Json?
+  availabilitySlots  Json?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+}
+
+model AddOn {
+  id          String   @id
+  name        String
+  category    String?
+  description String?
+  price       Float    @default(0)
+  pricingType String   @default("Per day")
+  status      String   @default("Active")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model ServiceRecord {
+  id              String   @id
+  vehicleName     String
+  plate           String
+  service         String
+  date            String
+  cost            Float    @default(0)
+  status          String   @default("Scheduled")
+  odometer        String?
+  provider        String?
+  invoice         String?
+  workDescription String?  @db.Text
+  parts           Json?
+  priority        String?
+  expectedReturn  String?
+  assignedTo      String?
+  nextService     String?
+  vehicleStatus   String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}

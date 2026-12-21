@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Pencil, Trash2 } from 'lucide-react';
+import { useRental } from '../rentora/context';
 
 const initialCategories = [
   { name: 'Car', description: 'Hatchbacks and sedans for everyday travel', vehicles: 9, rate: 5000, status: 'Active' },
@@ -11,26 +12,80 @@ const initialCategories = [
 ];
 
 export default function VehicleCategories() {
-  const [categories, setCategories] = useState(initialCategories);
+  const { db, save } = useRental();
+  const categories = (db.categories && db.categories.length > 0 ? db.categories : initialCategories).map((c) => ({
+    ...c,
+    rate: Number(c.rate ?? c.baseRate ?? 0),
+    vehicles: c.vehicles ?? (db.vehicles ? db.vehicles.filter((v) => v.category === c.name).length : 0),
+  }));
+
   const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState('All');
+  const [editingName, setEditingName] = useState(null);
   const [name, setName] = useState('');
   const [rate, setRate] = useState('');
   const [description, setDescription] = useState('');
+  const [status, setStatus] = useState('Active');
 
-  const visible = categories.filter((category) => category.name.toLowerCase().includes(search.toLowerCase()));
+  useEffect(() => {
+    if (!db.categories || db.categories.length === 0) {
+      save({ categories: initialCategories }, 'Fleet', 'Categories initialized', 'Categories');
+    }
+  }, []);
 
-  const saveCategory = () => {
-    if (!name.trim()) return;
-    setCategories((current) => [...current, {
-      name: name.trim(),
-      description: description.trim() || 'Custom vehicle category',
-      vehicles: 0,
-      rate: Number(rate) || 0,
-      status: 'Active',
-    }]);
+  const visible = categories.filter(
+    (category) =>
+      category.name.toLowerCase().includes(search.toLowerCase()) &&
+      (statusFilter === 'All' || category.status === statusFilter),
+  );
+
+  const resetForm = () => {
+    setEditingName(null);
     setName('');
     setRate('');
     setDescription('');
+    setStatus('Active');
+  };
+
+  const startEdit = (category) => {
+    setEditingName(category.name);
+    setName(category.name);
+    setRate(String(category.rate || ''));
+    setDescription(category.description || '');
+    setStatus(category.status || 'Active');
+    document.querySelector('#category-name')?.focus();
+  };
+
+  const saveCategory = () => {
+    if (!name.trim()) return;
+    const updatedItem = {
+      name: name.trim(),
+      description: description.trim() || 'Custom vehicle category',
+      vehicles: editingName
+        ? categories.find((c) => c.name === editingName)?.vehicles || 0
+        : 0,
+      rate: Number(rate) || 0,
+      baseRate: Number(rate) || 0,
+      status,
+    };
+
+    const nextCategories = editingName
+      ? categories.map((item) => (item.name === editingName ? updatedItem : item))
+      : [...categories, updatedItem];
+
+    save(
+      { categories: nextCategories },
+      'Fleet',
+      editingName ? 'Category updated' : 'Category added',
+      updatedItem.name,
+    );
+    resetForm();
+  };
+
+  const deleteCategory = (catName) => {
+    const nextCategories = categories.filter((item) => item.name !== catName);
+    save({ categories: nextCategories }, 'Fleet', 'Category deleted', catName);
+    if (editingName === catName) resetForm();
   };
 
   return (
@@ -48,9 +103,21 @@ export default function VehicleCategories() {
             placeholder="Search categories..."
             className="h-[42px] w-[280px] rounded-[6px] border border-[#CBD5E1] px-3 text-[13px] outline-none focus:border-[#2563EB]"
           />
-          <button className="h-[42px] rounded-[6px] border border-[#CBD5E1] px-4 text-[13px] text-[#334155]">Filter</button>
+          <select
+            value={statusFilter}
+            onChange={(event) => setStatusFilter(event.target.value)}
+            className="h-[42px] rounded-[6px] border border-[#CBD5E1] px-4 text-[13px] text-[#334155] outline-none"
+          >
+            <option value="All">Status: All</option>
+            <option value="Active">Active</option>
+            <option value="Inactive">Inactive</option>
+          </select>
           <button
-            onClick={() => document.querySelector('#category-name')?.focus()}
+            type="button"
+            onClick={() => {
+              resetForm();
+              document.querySelector('#category-name')?.focus();
+            }}
             className="ml-auto h-[40px] rounded-[6px] bg-[#2563EB] px-4 text-[14px] font-medium text-white"
           >
             Add category
@@ -83,8 +150,22 @@ export default function VehicleCategories() {
                   </td>
                   <td className="px-4">
                     <div className="flex items-center gap-3">
-                      <button className="text-[#2563EB]" aria-label={`Edit ${category.name}`}><Pencil className="h-4 w-4" /></button>
-                      <button onClick={() => setCategories((current) => current.filter((item) => item.name !== category.name))} className="text-[#EF4444]" aria-label={`Delete ${category.name}`}><Trash2 className="h-4 w-4" /></button>
+                      <button
+                        type="button"
+                        onClick={() => startEdit(category)}
+                        className="text-[#2563EB]"
+                        aria-label={`Edit ${category.name}`}
+                      >
+                        <Pencil className="h-4 w-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => deleteCategory(category.name)}
+                        className="text-[#EF4444]"
+                        aria-label={`Delete ${category.name}`}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
                     </div>
                   </td>
                 </tr>
@@ -94,14 +175,20 @@ export default function VehicleCategories() {
         </div>
         <div className="flex items-center justify-between px-4 py-3 text-[12px] text-[#334155]/75">
           <span>Showing 1-{visible.length} of {visible.length} categories</span>
-          <div className="flex items-center gap-3 text-[#2563EB]"><button>Previous</button><span>1</span><button>Next</button></div>
+          <div className="flex items-center gap-3 text-[#2563EB]">
+            <button type="button">Previous</button>
+            <span>1</span>
+            <button type="button">Next</button>
+          </div>
         </div>
       </div>
 
       <div className="rounded-[10px] border border-[#E2E8F0] bg-white p-[20px]">
-        <h3 className="text-[16px] font-medium text-[#334155]">Add category</h3>
+        <h3 className="text-[16px] font-medium text-[#334155]">
+          {editingName ? `Edit category: ${editingName}` : 'Add category'}
+        </h3>
         <p className="mt-1 text-[13px] text-[#334155]/70">New categories appear in the vehicle form and in customer search filters.</p>
-        <div className="mt-5 grid grid-cols-1 gap-5 md:grid-cols-2">
+        <div className="mt-5 grid grid-cols-1 gap-5 md:grid-cols-3">
           <label className="text-[13px] font-medium text-[#334155]">Category name *
             <input id="category-name" value={name} onChange={(event) => setName(event.target.value)} placeholder="e.g. Pickup truck" className="mt-1.5 h-[42px] w-full rounded-[6px] border border-[#CBD5E1] px-3 text-[14px] font-normal outline-none focus:border-[#2563EB]" />
           </label>
@@ -111,15 +198,24 @@ export default function VehicleCategories() {
               <input type="number" value={rate} onChange={(event) => setRate(event.target.value)} placeholder="0.00" className="min-w-0 flex-1 px-3 text-[14px] font-normal outline-none" />
             </div>
           </label>
+          <label className="text-[13px] font-medium text-[#334155]">Status
+            <select value={status} onChange={(event) => setStatus(event.target.value)} className="mt-1.5 h-[42px] w-full rounded-[6px] border border-[#CBD5E1] px-3 text-[14px] font-normal outline-none focus:border-[#2563EB]">
+              <option value="Active">Active</option>
+              <option value="Inactive">Inactive</option>
+            </select>
+          </label>
         </div>
-        <label className="mt-5 block text-[13px] font-medium text-[#334155]">Description
+                <label className="mt-5 block text-[13px] font-medium text-[#334155]">Description
           <input value={description} onChange={(event) => setDescription(event.target.value)} placeholder="Short description shown to customers" className="mt-1.5 h-[42px] w-full rounded-[6px] border border-[#CBD5E1] px-3 text-[14px] font-normal outline-none focus:border-[#2563EB]" />
         </label>
         <div className="mt-5 flex justify-end gap-3">
-          <button onClick={() => { setName(''); setRate(''); setDescription(''); }} className="h-[40px] rounded-[6px] border border-[#CBD5E1] px-4 text-[14px] font-medium text-[#334155]">Cancel</button>
-          <button onClick={saveCategory} className="h-[40px] rounded-[6px] bg-[#2563EB] px-4 text-[14px] font-medium text-white">Save category</button>
+          <button type="button" onClick={resetForm} className="h-[40px] rounded-[6px] border border-[#CBD5E1] px-4 text-[14px] font-medium text-[#334155]">Cancel</button>
+          <button type="button" onClick={saveCategory} className="h-[40px] rounded-[6px] bg-[#2563EB] px-4 text-[14px] font-medium text-white">
+            {editingName ? 'Update category' : 'Save category'}
+          </button>
         </div>
       </div>
     </div>
   );
 }
+

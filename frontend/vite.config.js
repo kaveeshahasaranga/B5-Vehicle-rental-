@@ -2,7 +2,7 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { createRequire } from 'node:module';
-const api = createRequire(import.meta.url)('../backend/server.js');
+const api = createRequire(import.meta.url)('../backend/src/app.js');
 
 function attachApi(server) {
   server.middlewares.use((req, res, next) => {
